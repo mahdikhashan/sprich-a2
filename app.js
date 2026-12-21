@@ -244,36 +244,7 @@ $('settings').addEventListener('close', () => {
 });
 
 // ---------- data ----------
-
-function valid(list) {
-  return Array.isArray(list) && list.length > 0 && list.every((c) =>
-    typeof c.title === 'string' && Array.isArray(c.turns) && c.turns.length > 0 &&
-    c.turns.every((t) => typeof t.s === 'string' && typeof t.t === 'string'));
-}
-
-$('import').onchange = async (event) => {
-  const [file] = event.target.files;
-  event.target.value = '';
-  if (!file) return;
-  notice('Lese Datei …');
-  try {
-    let list;
-    if (file.name.toLowerCase().endsWith('.json')) {
-      list = JSON.parse(await file.text());
-    } else {
-      const [pdfjs, { parsePdf }] = await Promise.all([import('./vendor/pdf.min.mjs'), import('./parser.js')]);
-      pdfjs.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
-      list = await parsePdf(pdfjs, new Uint8Array(await file.arrayBuffer()));
-    }
-    if (!valid(list)) throw new Error('keine Dialoge gefunden');
-    localStorage.setItem('conversations', JSON.stringify(list));
-    conversations = list;
-    renderList();
-    notice(`${list.length} Dialoge importiert. Sie bleiben nur auf diesem Gerät.`);
-  } catch (error) {
-    notice(`Import fehlgeschlagen: ${error.message}`);
-  }
-};
+// The course dialogues are served only with the right password (see middleware.js).
 
 function notice(text) {
   $('notice').textContent = text;
@@ -281,15 +252,34 @@ function notice(text) {
 }
 
 async function load() {
-  const stored = localStorage.getItem('conversations');
-  if (stored) {
-    conversations = JSON.parse(stored);
-  } else {
-    conversations = await (await fetch('samples.json')).json();
-    notice('Das sind Beispieldialoge. Importiere dein Transkript-PDF, um mit dem Kursbuch zu üben.');
+  const password = localStorage.getItem('password') ?? '';
+  let response;
+  try {
+    response = await fetch('data/conversations.json', { headers: { 'x-app-password': encodeURIComponent(password) } });
+  } catch {
+    return notice('Keine Verbindung. Bitte lade die Seite neu.');
   }
+  if (response.status === 401) {
+    $('unlock').hidden = false;
+    $('search').hidden = true;
+    return notice(password ? 'Falsches Passwort.' : 'Bitte gib das Passwort ein.');
+  }
+  // A clone of the public repo has no course data, only the examples.
+  const usesSamples = response.status === 404;
+  if (usesSamples) response = await fetch('samples.json');
+  if (!response.ok) return notice(`Dialoge konnten nicht geladen werden (${response.status}).`);
+  conversations = await response.json();
+  $('unlock').hidden = true;
+  $('search').hidden = false;
+  notice(usesSamples ? 'Das sind Beispieldialoge.' : '');
   renderList();
 }
+
+$('unlock').onsubmit = (event) => {
+  event.preventDefault();
+  localStorage.setItem('password', $('password').value);
+  load();
+};
 
 $('search').oninput = renderList;
 load();

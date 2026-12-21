@@ -21,10 +21,10 @@
 
   <main id="home">
     <p id="notice" class="notice" hidden></p>
-    <label class="button">
-      Transkript importieren (PDF oder JSON)
-      <input id="import" type="file" accept=".pdf,.json,application/pdf,application/json" hidden>
-    </label>
+    <form id="unlock" hidden>
+      <input id="password" type="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" required>
+      <button class="button">Öffnen</button>
+    </form>
     <input id="search" type="search" placeholder="Suchen …" aria-label="Suchen">
     <div id="list"></div>
   </main>
