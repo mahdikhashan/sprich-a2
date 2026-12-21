@@ -124,15 +124,21 @@ function refreshHearts() {
 
 function renderFavorites() {
   const all = favorites();
-  const loved = conversations.filter((c) => all.has(favoriteId(c)));
+  const loved = conversations.filter((c) => levelOf(c) === currentLevel() && all.has(favoriteId(c)));
   $('favorites').hidden = !loved.length;
-  $('favorite-list').replaceChildren(...loved.map((c) => dialogueRow(c, `${levelOf(c)} · L${c.lesson} · `)));
+  $('favorite-list').replaceChildren(...loved.map((c) => dialogueRow(c, `L${c.lesson} · `)));
+}
+
+// The level whose tab is selected (or the only one there is).
+function currentLevel() {
+  const levels = [...new Set(conversations.map(levelOf))].sort();
+  return levels.includes(settings.level) ? settings.level : levels[0];
 }
 
 function renderLevels() {
   const levels = [...new Set(conversations.map(levelOf))].sort();
   // With only one level there is nothing to choose.
-  const level = levels.includes(settings.level) ? settings.level : levels[0];
+  const level = currentLevel();
   $('levels').hidden = levels.length < 2;
   $('levels').replaceChildren(...levels.map((name) => {
     const button = el('button', { textContent: name, onclick: () => { localStorage.setItem('level', name); renderGrid(); } });

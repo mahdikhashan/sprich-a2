@@ -21,7 +21,7 @@ While another character is speaking, the microphone shows a sound wave and does 
 
 The scroll button at the top of the chat switches between the next line for each side and the whole rest of the dialogue, both in gray. **Tipp** shows your original line.
 
-Tap the heart on a dialogue, or at the top of its chat, to keep it under **Meine Favoriten** on the home page.
+Tap the heart on a dialogue, or at the top of its chat, to keep it under **Meine Favoriten** on the home page, under the A1/A2 tabs.
 
 ## Deploy on Vercel
 
