@@ -45,9 +45,14 @@ footer { border-top: 1px solid var(--line); padding: .5rem 1rem calc(.6rem + env
 #status { margin: 0 0 .4rem; text-align: center; min-height: 1.2em; }
 .controls { display: flex; align-items: center; justify-content: space-between; }
 #mic { width: 4.2rem; height: 4.2rem; border-radius: 50%; font-size: 1.6rem; background: var(--accent); border: 0; }
-#mic.recording { background: #c0392b; animation: pulse 1s infinite alternate; }
+#mic { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#mic.recording { background: #c0392b; transform: scale(1.15); }
+#mic::before, #mic::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; pointer-events: none; }
+#mic.recording::before, #mic.recording::after { border-color: #c0392b; animation: ripple 1.2s ease-out infinite; }
+#mic.recording::after, #mic.sent::after { animation-delay: .4s; }
+#mic.sent::before, #mic.sent::after { animation: ripple .7s ease-out; }
+@keyframes ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
 #mic:disabled { opacity: .4; }
-@keyframes pulse { to { transform: scale(1.08); } }
 dialog { border: 1px solid var(--line); border-radius: 1rem; background: var(--bg); color: var(--fg); width: min(92vw, 30rem); }
 dialog h2 { margin-top: 0; }
 dialog label { display: block; margin-bottom: .8rem; }

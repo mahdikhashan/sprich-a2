@@ -1,6 +1,6 @@
 import { systemPrompt, SCHEMA, THEMES } from './prompt.js';
 import { castVoices } from './voices.js';
-import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech } from './audio.js';
+import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -43,9 +43,8 @@ function go(screen) {
 }
 
 window.onpopstate = (event) => {
-  cancelRecording();
+  holdCancel();
   stopSpeaking();
-  $('mic').classList.remove('recording');
   setBusy(false);
   session = null;
   const screen = event.state ?? 'home';
@@ -114,9 +113,9 @@ function startChat(conversation, role) {
     if (turn.s === role) break;
     opening.push(turn);
   }
-  if (!opening.length) return setStatus('Du beginnst. Tippe auf das Mikrofon oder auf „Tipp“.');
+  if (!opening.length) return setStatus('Du beginnst. Halte das Mikrofon gedrückt oder tippe auf „Tipp“.');
   for (const turn of opening) addMessage(turn.s, turn.t);
-  setStatus('Du bist dran. Tippe auf das Mikrofon.');
+  setStatus('Du bist dran. Halte das Mikrofon gedrückt.');
   say(...opening);
   session.history.push(
     { role: 'user', parts: [{ text: '(Start)' }] },
@@ -215,28 +214,76 @@ function needKey() {
   return true;
 }
 
-$('mic').onclick = async () => {
-  if (needKey() || session.busy) return;
+// Push to talk: hold the microphone while speaking, let go to send.
+let press = null; // { since } while the button is held down
+let starting = false; // the browser is still opening the microphone
+
+async function holdStart() {
+  if (press || starting || session.busy || needKey()) return;
+  const mine = (press = { since: Date.now() });
   unlockSpeech();
-  if (!isRecording()) {
-    stopSpeaking();
-    try {
-      await startRecording();
-      $('mic').classList.add('recording');
-      setStatus('Ich höre zu … tippe noch einmal zum Senden.');
-    } catch {
-      setStatus('Kein Mikrofon-Zugriff. Bitte im Browser erlauben.');
-    }
-    return;
+  stopSpeaking();
+  $('mic').classList.add('recording');
+  setStatus('Ich höre zu … zum Senden loslassen.');
+  starting = true;
+  try {
+    await startRecording();
+    if (press !== mine) cancelRecording(); // let go before the microphone was ready
+  } catch {
+    holdCancel();
+    setStatus('Kein Mikrofon-Zugriff. Bitte im Browser erlauben.');
+  } finally {
+    starting = false;
   }
+}
+
+function holdCancel() {
+  press = null;
+  cancelRecording();
   $('mic').classList.remove('recording');
+}
+
+async function holdEnd() {
+  if (!press) return;
+  const tooShort = Date.now() - press.since < 400 || !isRecording();
+  if (tooShort) {
+    holdCancel();
+    return setStatus('Halte das Mikrofon gedrückt, während du sprichst.');
+  }
+  press = null;
+  $('mic').classList.remove('recording');
+  unlockSpeech(); // iOS counts the release, not the press, as the tap
+  releaseSound();
+  $('mic').classList.remove('sent');
+  void $('mic').offsetWidth; // restart the animation
+  $('mic').classList.add('sent');
   try {
     const data = await stopRecording();
     await send({ inlineData: { mimeType: 'audio/wav', data } });
   } catch {
     setStatus('Die Aufnahme hat nicht geklappt. Bitte noch einmal.');
   }
+}
+
+const mic = $('mic');
+mic.onpointerdown = (event) => {
+  if (event.button !== 0) return;
+  mic.setPointerCapture(event.pointerId); // a sliding finger must not end the recording
+  holdStart();
 };
+mic.onpointerup = holdEnd;
+mic.onpointercancel = holdCancel;
+mic.oncontextmenu = (event) => event.preventDefault(); // long press must not open a menu
+mic.onkeydown = (event) => {
+  if (![' ', 'Enter'].includes(event.key)) return;
+  event.preventDefault();
+  if (!event.repeat) holdStart();
+};
+mic.onkeyup = (event) => {
+  if ([' ', 'Enter'].includes(event.key)) holdEnd();
+};
+// Switching apps or a phone call must not leave the microphone open.
+window.addEventListener('blur', () => { if (press) holdCancel(); });
 
 $('hint').onclick = () => {
   const lines = session.conversation.turns.filter((t) => t.s === session.role);
@@ -245,8 +292,7 @@ $('hint').onclick = () => {
 };
 
 $('restart').onclick = () => {
-  cancelRecording();
-  $('mic').classList.remove('recording');
+  holdCancel();
   setBusy(false);
   startChat(session.conversation, session.role);
 };

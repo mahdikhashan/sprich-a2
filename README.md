@@ -9,7 +9,7 @@ Proof of concept: plain HTML and JavaScript, no build step, no server.
 1. Open the deployed site on your phone and enter the app password.
 2. Add it to the home screen (iOS: Share → *Add to Home Screen*; Android: menu → *Install app*).
 3. Tap ⚙ and paste a free Gemini API key from <https://aistudio.google.com/apikey>.
-4. Open a lesson, choose a dialogue and a role, then tap the microphone to start and again to send.
+4. Open a lesson, choose a dialogue and a role, then hold the microphone while you speak and let go to send.
 
 Characters speak with natural male or female Gemini voices (`voices.js`). If that is not available, for example without a key or over the free limit, the phone's own German voice is used.
 

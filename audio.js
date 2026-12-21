@@ -55,6 +55,22 @@ async function toWavBase64(blob) {
   return btoa(binary);
 }
 
+// Short rising "blip" that confirms your recording was sent.
+export function releaseSound() {
+  player ??= new AudioContext();
+  player.resume();
+  const now = player.currentTime;
+  const tone = player.createOscillator();
+  const volume = player.createGain();
+  tone.frequency.setValueAtTime(520, now);
+  tone.frequency.exponentialRampToValueAtTime(1040, now + 0.12);
+  volume.gain.setValueAtTime(0.15, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  tone.connect(volume).connect(player.destination);
+  tone.start(now);
+  tone.stop(now + 0.2);
+}
+
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const cache = new Map(); // replaying a line must not cost another request
 let player, source, turn = 0;
