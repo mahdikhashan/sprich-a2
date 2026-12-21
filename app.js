@@ -25,11 +25,13 @@ function icon(name) {
   return svg;
 }
 
+// Left over from the button that hid part of the dialogue.
+localStorage.removeItem('wholeDialogue');
+
 const settings = {
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
   get voice() { return localStorage.getItem('voice') ?? 'piper'; },
   get level() { return localStorage.getItem('level') ?? 'A2'; },
-  get wholeDialogue() { return localStorage.getItem('wholeDialogue') === 'yes'; },
 };
 
 let conversations = [];
@@ -52,7 +54,6 @@ function show(screen) {
   track(screenPath(screen));
   for (const id of ['welcome', 'home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
   $('back').hidden = screen === 'home' || screen === 'welcome';
-  $('toggle-text').hidden = screen !== 'chat';
   $('chat-heart').hidden = screen !== 'chat';
   if (screen === 'chat') $('chat-heart').setAttribute('aria-pressed', favorites().has(favoriteId(current)));
   $('open-settings').hidden = screen !== 'home';
@@ -204,7 +205,6 @@ function startChat(conversation, role) {
   unlockSpeech();
   session = { conversation, role, history: [], userTurns: 0, busy: false };
   $('messages').replaceChildren();
-  showDialogueToggle();
 
   // If others speak first in the original, open with those lines (no API call needed).
   const opening = openingLines(conversation.turns, role);
@@ -228,9 +228,7 @@ function renderUpcoming() {
   if (from === -1) from = turns.length;
 
   const rest = turns.slice(from);
-  const nextOfEach = [rest.find((t) => t.s === session.role), rest.find((t) => t.s !== session.role)];
-  const shown = settings.wholeDialogue ? rest : rest.filter((t) => nextOfEach.includes(t));
-  const ghosts = shown.map((turn, i) => {
+  const ghosts = rest.map((turn, i) => {
     const mine = turn.s === session.role;
     const words = el('span', { textContent: turn.t });
     return el('div', { className: `msg ghost${mine ? ' me' : ''}${i === 0 ? ' next' : ''}` },
@@ -434,17 +432,6 @@ $('restart').onclick = () => {
   hush();
   setBusy(false);
   startChat(session.conversation, session.role);
-};
-
-// One button: the whole rest of the dialogue in gray, or only the next lines.
-function showDialogueToggle() {
-  $('toggle-text').setAttribute('aria-pressed', settings.wholeDialogue);
-}
-
-$('toggle-text').onclick = () => {
-  localStorage.setItem('wholeDialogue', settings.wholeDialogue ? 'no' : 'yes');
-  showDialogueToggle();
-  renderUpcoming();
 };
 
 // ---------- usage ----------

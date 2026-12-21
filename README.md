@@ -15,11 +15,9 @@ Characters speak with German [Piper](https://github.com/rhasspy/piper) voices th
 
 Each recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
 
-The next line of the original dialogue for each side appears in the chat in gray, with the first one popped up.
-
 While another character is speaking, the microphone shows a sound wave and does not record.
 
-The scroll button at the top of the chat switches between the next line for each side and the whole rest of the dialogue, both in gray. **Tipp** shows your original line.
+The whole rest of the dialogue appears in the chat in gray, with the next line popped up. **Tipp** shows your original line.
 
 Tap the heart on a dialogue, or at the top of its chat, to keep it under **Meine Favoriten** on the home page, under the A1/A2 tabs.
 
