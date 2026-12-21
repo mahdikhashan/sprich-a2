@@ -2,6 +2,7 @@ import { systemPrompt, SCHEMA, LESSONS, levelOf } from './prompt.js';
 import { usage, countRequest, cloudflareLeft } from './usage.js';
 import { voicesReady, downloadVoices } from './piper.js';
 import { track } from './analytics.js';
+import { openingLines, afterOwnLine } from './script.js';
 import { castVoices } from './voices.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
 
@@ -206,11 +207,7 @@ function startChat(conversation, role) {
   showDialogueToggle();
 
   // If others speak first in the original, open with those lines (no API call needed).
-  const opening = [];
-  for (const turn of conversation.turns) {
-    if (turn.s === role) break;
-    opening.push(turn);
-  }
+  const opening = openingLines(conversation.turns, role);
   for (const turn of opening) addMessage(turn.s, turn.t);
   renderUpcoming();
   if (!opening.length) return setStatus('Du fängst an. Halte das Mikrofon gedrückt und sprich. Hilfe bekommst du mit „Tipp“.');
@@ -306,20 +303,28 @@ async function send(audio) {
     const answer = await ask(audio, current.history, systemPrompt(current.conversation, current.role), fallbackSpeaker);
     if (session !== current) return; // user left the chat meanwhile
     const { heard, correction } = answer;
+    let next = [{ s: answer.speaker, t: answer.reply }];
+    let free = true;
     if (heard) {
       const mine = addMessage(current.role, heard, { mine: true });
       if (correction) mine.append(el('span', { className: 'tip' }, icon('pencil'), ` ${correction}`));
+      // While the book goes on, its own lines are played, not the AI's reply.
+      const book = afterOwnLine(current.conversation.turns, current.role, current.userTurns);
+      free = book.free;
+      if (!free) next = book.lines;
       current.userTurns++;
     }
-    addMessage(answer.speaker, answer.reply);
+    for (const turn of next) addMessage(turn.s, turn.t);
     track(`${screenPath('chat')}/${heard ? 'antwort' : 'nicht-verstanden'}`);
     if (heard) renderUpcoming();
-    setStatus('');
-    say({ s: answer.speaker, t: answer.reply });
+    // Two lines of the learner in a row: nothing to play in between.
+    setStatus(next.length ? '' : 'Jetzt bist du noch einmal dran.');
+    if (next.length) say(...next);
     // Keep the transcript in the history, not the audio, to stay small.
+    const said = next.map((t) => t.t).join(' ');
     current.history.push(
       { role: 'user', content: heard || '(unverständlich)' },
-      { role: 'assistant', content: JSON.stringify(answer) },
+      { role: 'assistant', content: JSON.stringify({ heard, speaker: next.at(-1)?.s ?? '', reply: said, correction }) },
     );
   } catch (error) {
     track('/fehler/ki');

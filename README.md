@@ -1,6 +1,6 @@
 # Sprich Deutsch
 
-A small PWA for practising German A1 and A2 dialogues by voice. Pick a conversation, pick your role, and the AI (Cloudflare Workers AI) plays everyone else, staying close to the original script and then carrying it on for a few turns.
+A small PWA for practising German A1 and A2 dialogues by voice. Pick a conversation and your role. The app speaks every other line of the book's dialogue in order, while Cloudflare Workers AI understands and corrects what you say; when the dialogue is over, the AI carries it on for a few turns.
 
 Proof of concept: plain HTML and JavaScript and one small Vercel function, no build step.
 
