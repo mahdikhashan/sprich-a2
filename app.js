@@ -575,5 +575,6 @@ $('unlock').onsubmit = (event) => {
 for (const name of ['key', 'provider', 'model', 'usage-gemini']) localStorage.removeItem(name);
 offerVoices();
 history.replaceState('home', '');
+track('/'); // the visit itself; later screens are recorded in show()
 load();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
