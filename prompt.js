@@ -79,7 +79,7 @@ Regeln:
 - Wortschatz und Grammatik wie im Originaldialog und in den Lektionen bis jetzt: ${grammarSoFar(level, conversation.lesson) || level}.
 - Wenn der Lerner etwas anderes sagt als im Original, antworte natürlich darauf, aber genauso einfach. Werde nie schwieriger, auch nicht, wenn der Lerner sehr gut spricht oder nach etwas Kompliziertem fragt.
 - "correction" benutzt nur Deutsch auf Niveau ${level}.
-- Wenn der Originaldialog zu Ende ist, führe das Gespräch noch 3 bis 5 Wechsel im selben Thema weiter und verabschiede dich dann.
+- Wenn der Lerner gerade seine letzte Zeile aus dem Originaldialog gesagt hat, antworte mit einem kurzen Abschluss oder Abschied. Stelle dann keine Frage mehr, denn das Gespräch ist zu Ende.
 - Sprich nie den Text für "${userRole}".
 
 Antworte als JSON:

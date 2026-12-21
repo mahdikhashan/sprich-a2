@@ -136,3 +136,11 @@ legend { font-size: 1.2rem; }
 #install p { margin: 0 0 .6rem; }
 #install div { display: flex; gap: .5rem; justify-content: flex-end; }
 body:has(#chat:not([hidden])) #install { display: none; } /* never in the way while speaking */
+
+/* what the learner has completed */
+.tick { display: none; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; margin-left: .7rem; border-radius: 50%; background: var(--accent); color: #fff; }
+.row.done { background: var(--me); border-color: var(--accent); }
+.row.done .tick { display: grid; }
+.tile.started { background: var(--me); border-color: var(--accent); }
+.tile.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tile.done strong, .tile.done .badge, .tile.done small { color: #fff; }

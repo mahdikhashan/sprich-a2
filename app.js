@@ -79,9 +79,8 @@ window.onpopstate = (event) => {
   const screen = event.state ?? 'home';
   // A chat cannot be resumed with "forward", so show its role choice instead.
   show(screen === 'chat' ? 'setup' : screen);
-  if (screen === 'lesson') refreshHearts();
-  renderUsage();
-  renderFavorites();
+  if (screen === 'lesson') refreshRows();
+  renderGrid();
 };
 
 $('back').onclick = () => history.back();
@@ -95,7 +94,23 @@ function stagger(node, i) {
 }
 
 // Favourites are remembered on this device, by lesson and title.
-const favoriteId = (c) => `${levelOf(c) === 'A2' ? '' : `${levelOf(c)}|`}${c.lesson}|${c.title}`;
+// Some titles occur twice in a lesson; the later ones get a number.
+let ids = new Map();
+function nameDialogues() {
+  const seen = {};
+  ids = new Map(conversations.map((c) => {
+    const id = `${levelOf(c) === 'A2' ? '' : `${levelOf(c)}|`}${c.lesson}|${c.title}`;
+    seen[id] = (seen[id] ?? 0) + 1;
+    return [c, seen[id] > 1 ? `${id}#${seen[id]}` : id];
+  }));
+}
+const favoriteId = (c) => ids.get(c);
+
+// Dialogues the learner has been through to the end.
+const done = () => new Set(JSON.parse(localStorage.getItem('done') ?? '[]'));
+function markDone(c) {
+  localStorage.setItem('done', JSON.stringify([...done().add(favoriteId(c))]));
+}
 const favorites = () => new Set(JSON.parse(localStorage.getItem('favorites') ?? '[]'));
 
 function toggleFavorite(c) {
@@ -117,7 +132,9 @@ function dialogueRow(c, prefix = '') {
     renderFavorites();
   };
   heart.dataset.id = favoriteId(c);
-  return el('div', { className: 'row' },
+  const finished = done().has(favoriteId(c));
+  return el('div', { className: finished ? 'row done' : 'row' },
+    el('span', { className: 'tick', ariaLabel: 'Geschafft', role: 'img' }, icon('check')),
     el('button', { className: 'item', onclick: () => openSetup(c) },
       `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
       el('small', { textContent: c.turns[0].t })),
@@ -130,9 +147,13 @@ $('chat-heart').onclick = () => {
   $('chat-heart').setAttribute('aria-pressed', favorites().has(favoriteId(current)));
 };
 
-function refreshHearts() {
-  const all = favorites();
-  document.querySelectorAll('.row .heart').forEach((heart) => heart.setAttribute('aria-pressed', all.has(heart.dataset.id)));
+function refreshRows() {
+  const loved = favorites();
+  const finished = done();
+  document.querySelectorAll('.row .heart').forEach((heart) => {
+    heart.setAttribute('aria-pressed', loved.has(heart.dataset.id));
+    heart.parentElement.classList.toggle('done', finished.has(heart.dataset.id));
+  });
 }
 
 function renderFavorites() {
@@ -170,11 +191,13 @@ function renderGrid() {
   $('grid').replaceChildren(...lessons.map((lesson, i) => {
     const count = ofLevel.filter((c) => c.lesson === lesson).length;
     const about = LESSONS[level]?.[lesson];
-    return stagger(el('button', { className: 'tile', onclick: () => openLesson(level, lesson) },
+    const finished = ofLevel.filter((c) => c.lesson === lesson && done().has(favoriteId(c))).length;
+    const progress = finished === count ? ' done' : finished ? ' started' : '';
+    return stagger(el('button', { className: `tile${progress}`, onclick: () => openLesson(level, lesson) },
       el('span', { className: 'badge' }, icon(about?.icon ?? 'message-circle')),
       el('strong', { textContent: lesson }),
       el('span', { textContent: about?.title ?? 'Lektion' }),
-      el('small', { textContent: count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
+      el('small', { textContent: finished ? `${finished} von ${count} geschafft` : count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
   }));
 }
 
@@ -200,15 +223,18 @@ function openSetup(conversation) {
 }
 
 // ---------- chat ----------
+const FINISHED = 'Der Dialog ist zu Ende. Gut gemacht!';
 
 function startChat(conversation, role) {
   unlockSpeech();
-  session = { conversation, role, history: [], userTurns: 0, busy: false, pending: [] };
+  session = { conversation, role, history: [], userTurns: 0, busy: false, ended: false, pending: [] };
+  setBusy(false);
   $('messages').replaceChildren();
 
   // If others speak first in the original, open with those lines (no API call needed).
   const opening = openingLines(conversation.turns, role);
   renderUpcoming();
+  // A role whose lines are all spoken has nothing left to do.
   if (!opening.length) return setStatus('Du fängst an. Halte das Mikrofon gedrückt und sprich. Hilfe bekommst du mit „Tipp“.');
   setStatus('Jetzt bist du dran. Halte das Mikrofon gedrückt und sprich.');
   perform(opening);
@@ -234,7 +260,7 @@ function renderUpcoming() {
       el('b', { textContent: i === 0 ? `${turn.s} · als Nächstes` : turn.s }), words);
   });
   if (!ghosts.length) {
-    ghosts.push(el('p', { className: 'muted end', textContent: 'Der Dialog aus dem Buch ist zu Ende. Jetzt kannst du frei sprechen.' }));
+    ghosts.push(el('p', { className: 'muted end', textContent: FINISHED }));
   }
   $('upcoming').replaceChildren(...ghosts);
   ghosts[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -245,7 +271,7 @@ let speech = 0; // counts what has been said, so that only the newest one unlock
 
 function setSpeaking(on) {
   $('mic').classList.toggle('speaking', on);
-  $('mic').disabled = on || Boolean(session?.busy);
+  $('mic').disabled = on || Boolean(session?.busy) || Boolean(session?.ended);
 }
 
 function hush() {
@@ -319,7 +345,7 @@ const setStatus = (text) => ($('status').textContent = text);
 
 function setBusy(busy) {
   if (session) session.busy = busy;
-  $('mic').disabled = busy || $('mic').classList.contains('speaking');
+  $('mic').disabled = busy || Boolean(session?.ended) || $('mic').classList.contains('speaking');
 }
 
 // Nothing is added to the chat while waiting; the bubbles appear once the answer is there.
@@ -345,8 +371,12 @@ async function send(audio) {
     }
     track(`${screenPath('chat')}/${heard ? 'antwort' : 'nicht-verstanden'}`);
     if (heard) renderUpcoming();
+    // The dialogue ends with the learner's last line and whatever answers it.
+    const { turns } = current.conversation;
+    current.ended = current.userTurns >= turns.filter((t) => t.s === current.role).length;
+    if (current.ended) markDone(current.conversation);
     // Two lines of the learner in a row: nothing to play in between.
-    setStatus(next.length ? '' : 'Jetzt bist du noch einmal dran.');
+    setStatus(current.ended ? FINISHED : next.length ? '' : 'Jetzt bist du noch einmal dran.');
     if (next.length) perform(next);
     // Keep the transcript in the history, not the audio, to stay small.
     const said = next.map((t) => t.t).join(' ');
@@ -454,7 +484,7 @@ window.addEventListener('blur', () => { if (press) holdCancel(); });
 $('hint').onclick = () => {
   const lines = session.conversation.turns.filter((t) => t.s === session.role);
   const line = lines[session.userTurns];
-  setStatus(line ? `Im Buch heißt es: „${line.t}“` : 'Der Dialog aus dem Buch ist zu Ende. Jetzt kannst du frei sprechen.');
+  setStatus(line ? `Im Buch heißt es: „${line.t}“` : FINISHED);
 };
 
 $('restart').onclick = () => {
@@ -581,6 +611,7 @@ async function load() {
   if (usesSamples) response = await fetch('samples.json');
   if (!response.ok) return notice(`Die Dialoge konnten nicht geladen werden (${response.status}).`);
   conversations = await response.json();
+  nameDialogues();
   $('unlock').hidden = true;
   notice(usesSamples ? 'Das sind nur Beispiele, nicht die Dialoge aus dem Buch.' : '');
   renderGrid();
