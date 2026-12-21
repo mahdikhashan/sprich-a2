@@ -2,7 +2,7 @@
 
 A small PWA for practising German A2 dialogues by voice. Pick a conversation, pick your role, and Gemini plays everyone else, staying close to the original script and then carrying it on for a few turns.
 
-Proof of concept: plain HTML and JavaScript, no build step, no server.
+Proof of concept: plain HTML and JavaScript and one small Vercel function, no build step.
 
 ## Use it
 
@@ -43,11 +43,25 @@ npx vercel --prod
 
 Do not use Vercel's Git import: it would deploy without the dialogues, and only the examples would show. Without `APP_PASSWORD` the dialogues are never served.
 
+### Cloudflare Workers AI
+
+The app uses it first and falls back to Gemini. Create a token in the Cloudflare dashboard under Workers AI → *Use REST API*, copy your account ID there too, add both to Vercel, then deploy again:
+
+```bash
+npx vercel env add CF_ACCOUNT_ID production
+```
+
+```bash
+npx vercel env add CF_API_TOKEN production
+```
+
+Speech recognition and replies then need no key in the app. The natural voice still uses Gemini; without a Gemini key the phone's voice speaks.
+
 ## Your data
 
 - **No course material is in this repository.** The transcripts are copyrighted by their publisher. They are for your own practice, so keep the password to yourself.
 - The password and API key are stored in your browser. The key is sent only to Google.
-- Your recordings and the selected dialogue go to Google's Gemini API. On the free tier Google may use them to improve its products.
+- Your recordings and the selected dialogue go to Cloudflare or to Google's Gemini API. On the free tier Google may use them to improve its products.
 
 ## Run locally
 

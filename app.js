@@ -22,6 +22,7 @@ function icon(name) {
 }
 
 const settings = {
+  get provider() { return localStorage.getItem('provider') ?? 'cloudflare'; },
   get key() { return localStorage.getItem('key') ?? ''; },
   get model() {
     const saved = localStorage.getItem('model');
@@ -201,7 +202,8 @@ async function send(recording) {
   $('messages').scrollTop = $('messages').scrollHeight;
   try {
     const userEntry = { role: 'user', parts: [recording] };
-    const answer = await ask([...current.history, userEntry], systemPrompt(current.conversation, current.role));
+    const fallbackSpeaker = rolesOf(current.conversation).find((r) => r !== current.role);
+    const answer = await converse([...current.history, userEntry], systemPrompt(current.conversation, current.role), fallbackSpeaker);
     if (session !== current) return; // user left the chat meanwhile
     const { heard, correction } = answer;
     words.textContent = heard || '(nicht verstanden, bitte noch einmal)';
@@ -233,6 +235,45 @@ async function send(recording) {
 // the next one is tried. The model chosen in the settings goes first.
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
 
+// The chosen provider goes first; the other one is the backup.
+async function converse(contents, instruction, speaker) {
+  const cloudflare = () => askCloudflare(contents, instruction, speaker);
+  const gemini = () => ask(contents, instruction);
+  const [first, second] = settings.provider === 'gemini' ? [gemini, cloudflare] : [cloudflare, gemini];
+  try {
+    if (first === gemini && !settings.key) throw new Error('Bitte trag deinen Gemini-Key in den Einstellungen ein.');
+    return await first();
+  } catch (error) {
+    if (second === gemini && !settings.key) throw error;
+    try {
+      return await second();
+    } catch {
+      throw error; // report the problem of the provider the user chose
+    }
+  }
+}
+
+// Cloudflare runs behind the app's own function (api/chat.js).
+async function askCloudflare(contents, instruction, speaker) {
+  const schema = {
+    type: 'object',
+    properties: Object.fromEntries(Object.keys(SCHEMA.properties).map((k) => [k, { type: 'string' }])),
+    required: SCHEMA.required,
+  };
+  const messages = contents.slice(0, -1).map((c) => ({
+    role: c.role === 'model' ? 'assistant' : 'user',
+    content: c.parts[0].text,
+  }));
+  const response = await fetch('api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-app-password': encodeURIComponent(localStorage.getItem('password') ?? '') },
+    body: JSON.stringify({ system: instruction, messages, audio: contents.at(-1).parts[0].inlineData.data, speaker, schema }),
+  });
+  if (response.status === 429) throw new Error('Cloudflare-Limit für heute erreicht.');
+  if (!response.ok) throw new Error('Cloudflare ist nicht eingerichtet oder nicht erreichbar.');
+  return response.json();
+}
+
 async function ask(contents, instruction) {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: instruction }] },
@@ -262,8 +303,9 @@ async function ask(contents, instruction) {
   throw new Error(`Gemini-Fehler ${failure.status}: ${failure.message}`);
 }
 
+// Only Gemini needs a key in the app; Cloudflare's token stays in Vercel.
 function needKey() {
-  if (settings.key) return false;
+  if (settings.provider === 'cloudflare' || settings.key) return false;
   openSettings();
   return true;
 }
@@ -366,6 +408,7 @@ $('toggle-text').onclick = () => {
 
 function openSettings() {
   $('key').value = settings.key;
+  $('provider').value = settings.provider;
   $('model').value = settings.model;
   $('rate').value = settings.rate;
   $('settings').showModal();
@@ -373,6 +416,7 @@ function openSettings() {
 $('open-settings').onclick = openSettings;
 $('settings').addEventListener('close', () => {
   localStorage.setItem('key', $('key').value.trim());
+  localStorage.setItem('provider', $('provider').value);
   localStorage.setItem('model', $('model').value);
   localStorage.setItem('rate', $('rate').value);
 });
