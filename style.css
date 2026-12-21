@@ -112,3 +112,12 @@ dialog ul { margin: .3rem 0; padding-left: 1.2rem; font-size: .85rem; }
 .msg.ghost.next { opacity: .65; animation: popup .45s cubic-bezier(.3, 1.6, .5, 1); }
 .end { text-align: center; margin: 0; }
 @keyframes popup { from { opacity: 0; transform: translateY(14px) scale(.85); } }
+
+/* first visit */
+fieldset { border: 0; padding: 0; margin: 1.2rem 0 0; }
+legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
+.choice { display: flex; align-items: center; gap: .7rem; background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .7rem .9rem; margin-bottom: .5rem; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--accent); background: var(--me); }
+.choice input[type=radio] { width: auto; flex: none; padding: 0; margin: 0; accent-color: var(--accent); }
+.choice small { display: block; color: var(--muted); }
+#welcome .button { width: 100%; margin-top: 1rem; }

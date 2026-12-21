@@ -31,6 +31,7 @@ const settings = {
     return saved && saved !== 'gemini-flash-latest' ? saved : 'gemini-3.5-flash-lite';
   },
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
+  get voice() { return localStorage.getItem('voice') ?? 'piper'; },
   get wholeDialogue() { return localStorage.getItem('wholeDialogue') === 'yes'; },
 };
 
@@ -44,11 +45,12 @@ let session = null; // { conversation, role, history, userTurns, busy }
 // Each step is a browser history entry, so the phone's back button works too.
 
 function show(screen) {
-  for (const id of ['home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
-  $('back').hidden = screen === 'home';
+  for (const id of ['welcome', 'home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
+  $('back').hidden = screen === 'home' || screen === 'welcome';
   $('toggle-text').hidden = screen !== 'chat';
   $('open-settings').hidden = screen !== 'home';
   $('title').textContent = {
+    welcome: 'Willkommen',
     home: 'Sprich A2',
     lesson: `Lektion ${currentLesson}`,
     setup: `L${current?.lesson} · ${current?.title}`,
@@ -472,20 +474,65 @@ function renderUsage() {
 // ---------- voices ----------
 
 async function offerVoices() {
-  $('voices').hidden = await voicesReady().catch(() => true);
+  $('voices').hidden = settings.voice === 'device' || (await voicesReady().catch(() => true));
 }
 
-$('voices').onclick = async () => {
-  const button = $('voices');
-  button.disabled = true;
-  try {
-    await downloadVoices((percent) => (button.textContent = `Die Stimmen werden geladen: ${percent} %`));
-    button.hidden = true;
-    notice('Die neuen Stimmen sind jetzt da.');
-  } catch {
-    button.textContent = 'Das hat nicht geklappt. Tippe hier und versuch es noch einmal.';
+// One download, whoever asked for it; both places show the progress.
+let download = null;
+function loadVoices() {
+  const say = (text) => {
+    $('voices').textContent = text;
+    $('welcome-status').textContent = text;
+  };
+  $('voices').disabled = true;
+  download ??= downloadVoices((percent) => say(`Die Stimmen werden geladen: ${percent} %`))
+    .then(() => {
+      $('voices').hidden = true;
+      say('Die neuen Stimmen sind jetzt da.');
+      return true;
+    })
+    .catch(() => {
+      say('Das Laden hat nicht geklappt. Tippe noch einmal.');
+      return false;
+    })
+    .finally(() => {
+      download = null;
+      $('voices').disabled = false;
+    });
+  return download;
+}
+
+$('voices').onclick = loadVoices;
+
+// ---------- first visit ----------
+
+function welcome() {
+  $('welcome-key').value = settings.key;
+  show('welcome');
+}
+
+$('welcome-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const form = new FormData($('welcome-form'));
+  const key = $('welcome-key').value.trim();
+  if (form.get('provider') === 'gemini' && !key) {
+    $('welcome-status').textContent = 'Für Gemini brauchst du einen Schlüssel. Bitte gib ihn oben ein.';
+    return;
   }
-  button.disabled = false;
+  localStorage.setItem('provider', form.get('provider'));
+  localStorage.setItem('key', key);
+  localStorage.setItem('voice', form.get('voice'));
+
+  const button = $('welcome-form').querySelector('button');
+  if (form.get('voice') === 'piper' && !(await voicesReady()) && button.textContent !== 'Schon anfangen') {
+    // The learner may wait here, or start while the download goes on.
+    button.textContent = 'Schon anfangen';
+    const done = await loadVoices();
+    if (!done || localStorage.getItem('onboarded')) return;
+  }
+  localStorage.setItem('onboarded', 'yes');
+  show('home');
+  offerVoices();
 };
 
 // ---------- settings ----------
@@ -494,6 +541,7 @@ function openSettings() {
   $('key').value = settings.key;
   $('provider').value = settings.provider;
   $('model').value = settings.model;
+  $('voice').value = settings.voice;
   $('rate').value = settings.rate;
   renderUsage();
   $('settings').showModal();
@@ -503,6 +551,8 @@ $('settings').addEventListener('close', () => {
   localStorage.setItem('key', $('key').value.trim());
   localStorage.setItem('provider', $('provider').value);
   localStorage.setItem('model', $('model').value);
+  localStorage.setItem('voice', $('voice').value);
+  offerVoices();
   localStorage.setItem('rate', $('rate').value);
 });
 
@@ -537,6 +587,7 @@ async function load() {
   notice(usesSamples ? 'Das sind nur Beispiele, nicht die Dialoge aus dem Buch.' : '');
   renderGrid();
   search();
+  if (!localStorage.getItem('onboarded')) welcome();
 }
 
 $('unlock').onsubmit = (event) => {

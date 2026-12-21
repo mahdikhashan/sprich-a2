@@ -113,6 +113,7 @@ export async function speak(lines, { rate = 0.9, onSound = () => {} } = {}) {
 }
 
 async function natural(text, gender, rate) {
+  if (localStorage.getItem('voice') === 'device') throw new Error('phone voice chosen');
   const id = `${gender}|${rate}|${text}`;
   if (cache.has(id)) return cache.get(id);
   if (!(await voicesReady())) throw new Error('not downloaded');
