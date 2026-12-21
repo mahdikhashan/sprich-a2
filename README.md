@@ -13,7 +13,9 @@ Proof of concept: plain HTML and JavaScript, no build step, no server.
 
 Characters speak with natural male or female Gemini voices (`voices.js`). If that is not available, for example without a key or over the free limit, the phone's own German voice is used.
 
-**Text verbergen** blurs the messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
+Every recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
+
+**Text verbergen** blurs the other characters' messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
 
 ## Deploy on Vercel
 

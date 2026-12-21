@@ -107,7 +107,6 @@ function startChat(conversation, role) {
   session = { conversation, role, history: [], userTurns: 0, busy: false };
   $('messages').replaceChildren();
   applyTextVisibility();
-  setStatus('Tippe auf das Mikrofon und sprich.');
 
   // If others speak first in the original, open with those lines (no API call needed).
   const opening = [];
@@ -117,6 +116,7 @@ function startChat(conversation, role) {
   }
   if (!opening.length) return setStatus('Du beginnst. Tippe auf das Mikrofon oder auf „Tipp“.');
   for (const turn of opening) addMessage(turn.s, turn.t);
+  setStatus('Du bist dran. Tippe auf das Mikrofon.');
   say(...opening);
   session.history.push(
     { role: 'user', parts: [{ text: '(Start)' }] },
@@ -127,15 +127,21 @@ function startChat(conversation, role) {
 function say(...turns) {
   const cast = castVoices(rolesOf(session.conversation));
   const fallback = cast.get(rolesOf(session.conversation).find((r) => r !== session.role));
-  speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), { key: settings.key, rate: settings.rate });
+  const loading = `🔊 ${turns[0].s} spricht …`;
+  const before = $('status').textContent;
+  setStatus(loading);
+  speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), {
+    key: settings.key,
+    rate: settings.rate,
+    // Once the sound is over or replaced, give the status line back.
+  }).then(() => { if ($('status').textContent === loading) setStatus(before); });
 }
 
-function addMessage(speaker, text, { mine = false, correction = '' } = {}) {
+function addMessage(speaker, text, { mine = false } = {}) {
   const words = el('span', { textContent: text, onclick: () => words.classList.toggle('shown') });
   const name = el('b', { textContent: speaker });
   if (!mine) name.append(el('button', { textContent: '🔊', ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }));
   const bubble = el('div', { className: mine ? 'msg me' : 'msg' }, name, words);
-  if (correction) bubble.append(el('span', { className: 'tip', textContent: `✏️ ${correction}` }));
   $('messages').append(bubble);
   $('messages').scrollTop = $('messages').scrollHeight;
   return bubble;
@@ -148,29 +154,35 @@ function setBusy(busy) {
   $('mic').disabled = busy;
 }
 
+// Every recording gets its own bubble at once, which then shows what was understood.
 async function send(recording) {
   const current = session;
   setBusy(true);
   setStatus('Einen Moment …');
+  const attempt = addMessage(current.role, '… wird erkannt', { mine: true });
+  const words = attempt.querySelector('span');
   try {
     const userEntry = { role: 'user', parts: [recording] };
     const answer = await ask([...current.history, userEntry], systemPrompt(current.conversation, current.role));
     if (session !== current) return; // user left the chat meanwhile
-    const { heard } = answer;
+    const { heard, correction } = answer;
+    words.textContent = heard || '(nicht verstanden, bitte noch einmal)';
     if (heard) {
-      addMessage(current.role, heard, { mine: true, correction: answer.correction });
+      if (correction) attempt.append(el('span', { className: 'tip', textContent: `✏️ ${correction}` }));
       current.userTurns++;
     }
     addMessage(answer.speaker, answer.reply);
+    setStatus('');
     say({ s: answer.speaker, t: answer.reply });
     // Keep the transcript in the history, not the audio, to stay small.
     current.history.push(
       { role: 'user', parts: [{ text: heard || '(unverständlich)' }] },
       { role: 'model', parts: [{ text: JSON.stringify(answer) }] },
     );
-    setStatus('');
   } catch (error) {
-    if (session === current) setStatus(error.message);
+    if (session !== current) return;
+    words.textContent = '(nicht gesendet)';
+    setStatus(error.message);
   } finally {
     if (session === current) setBusy(false);
   }

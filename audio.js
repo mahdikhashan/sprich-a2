@@ -74,7 +74,7 @@ export function stopSpeaking() {
 }
 
 // lines: [{ text, voice: { name, gender } }], spoken one after the other.
-export async function speak(lines, { key, rate = 0.9 } = {}) {
+export async function speak(lines, { key, rate = 0.9, onSound = () => {} } = {}) {
   stopSpeaking();
   const mine = turn;
   for (const { text, voice } of lines) {
@@ -83,10 +83,11 @@ export async function speak(lines, { key, rate = 0.9 } = {}) {
       if (!key) throw new Error('no key');
       buffer = await synthesize(text, voice.name, rate, key);
     } catch {
-      if (mine === turn) deviceVoice(text, voice.gender, rate);
+      if (mine === turn) { onSound(); deviceVoice(text, voice.gender, rate); }
       continue;
     }
     if (mine !== turn) return; // something newer is playing, or the user left
+    onSound();
     await play(buffer);
     if (mine !== turn) return;
   }
