@@ -1,6 +1,6 @@
-# Sprich A2
+# Sprich Deutsch
 
-A small PWA for practising German A2 dialogues by voice. Pick a conversation, pick your role, and the AI (Cloudflare Workers AI) plays everyone else, staying close to the original script and then carrying it on for a few turns.
+A small PWA for practising German A1 and A2 dialogues by voice. Pick a conversation, pick your role, and the AI (Cloudflare Workers AI) plays everyone else, staying close to the original script and then carrying it on for a few turns.
 
 Proof of concept: plain HTML and JavaScript and one small Vercel function, no build step.
 
@@ -28,7 +28,8 @@ Tap the heart next to a dialogue to keep it under **Meine Favoriten** on the hom
 The course dialogues live in `data/conversations.json`, which is not in git. Create it from your own transcript PDF (needs PDF.js in `vendor/`):
 
 ```bash
-node tools/extract.mjs transcripts.pdf
+node tools/extract.mjs transcripts-a1.pdf A1
+node tools/extract.mjs transcripts-a2.pdf A2
 ```
 
 Then deploy from this folder with the Vercel CLI, so the file is uploaded with the app:
@@ -84,7 +85,7 @@ The microphone needs `localhost` or HTTPS.
 A list of:
 
 ```json
-{ "lesson": 1, "title": "Dialog 1", "turns": [{ "s": "Speaker", "t": "Text" }] }
+{ "level": "A2", "lesson": 1, "title": "Dialog 1", "turns": [{ "s": "Speaker", "t": "Text" }] }
 ```
 
 ## Change the behaviour

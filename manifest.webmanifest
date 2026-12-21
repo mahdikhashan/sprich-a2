@@ -1,7 +1,7 @@
 {
-  "name": "Sprich A2",
-  "short_name": "Sprich A2",
-  "description": "German A2 voice role play",
+  "name": "Sprich Deutsch",
+  "short_name": "Sprich Deutsch",
+  "description": "German A1 and A2 voice role play",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f7f5",

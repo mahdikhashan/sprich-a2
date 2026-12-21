@@ -1,4 +1,4 @@
-import { systemPrompt, SCHEMA, LESSONS } from './prompt.js';
+import { systemPrompt, SCHEMA, LESSONS, levelOf } from './prompt.js';
 import { usage, countRequest, cloudflareLeft } from './usage.js';
 import { voicesReady, downloadVoices } from './piper.js';
 import { castVoices } from './voices.js';
@@ -26,6 +26,7 @@ function icon(name) {
 const settings = {
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
   get voice() { return localStorage.getItem('voice') ?? 'piper'; },
+  get level() { return localStorage.getItem('level') ?? 'A2'; },
   get wholeDialogue() { return localStorage.getItem('wholeDialogue') === 'yes'; },
 };
 
@@ -45,10 +46,10 @@ function show(screen) {
   $('open-settings').hidden = screen !== 'home';
   $('title').textContent = {
     welcome: 'Willkommen',
-    home: 'Sprich A2',
+    home: 'Sprich Deutsch',
     lesson: `Lektion ${currentLesson}`,
-    setup: `L${current?.lesson} · ${current?.title}`,
-    chat: `L${current?.lesson} · ${current?.title}`,
+    setup: current && `${levelOf(current)} · L${current.lesson} · ${current.title}`,
+    chat: current && `${levelOf(current)} · L${current.lesson} · ${current.title}`,
   }[screen];
 }
 
@@ -80,7 +81,7 @@ function stagger(node, i) {
 }
 
 // Favourites are remembered on this device, by lesson and title.
-const favoriteId = (c) => `${c.lesson}|${c.title}`;
+const favoriteId = (c) => `${levelOf(c) === 'A2' ? '' : `${levelOf(c)}|`}${c.lesson}|${c.title}`;
 const favorites = () => new Set(JSON.parse(localStorage.getItem('favorites') ?? '[]'));
 
 function toggleFavorite(c) {
@@ -110,27 +111,46 @@ function renderFavorites() {
   const all = favorites();
   const loved = conversations.filter((c) => all.has(favoriteId(c)));
   $('favorites').hidden = !loved.length;
-  $('favorite-list').replaceChildren(...loved.map((c) => dialogueRow(c, `L${c.lesson} · `)));
+  $('favorite-list').replaceChildren(...loved.map((c) => dialogueRow(c, `${levelOf(c)} · L${c.lesson} · `)));
+}
+
+function renderLevels() {
+  const levels = [...new Set(conversations.map(levelOf))].sort();
+  // With only one level there is nothing to choose.
+  const level = levels.includes(settings.level) ? settings.level : levels[0];
+  $('levels').hidden = levels.length < 2;
+  $('levels').replaceChildren(...levels.map((name) => {
+    const button = el('button', { textContent: name, onclick: () => { localStorage.setItem('level', name); renderGrid(); } });
+    button.setAttribute('aria-pressed', name === level);
+    return button;
+  }));
+  return level;
 }
 
 function renderGrid() {
   renderUsage();
   renderFavorites();
-  const lessons = [...new Set(conversations.map((c) => c.lesson))].sort((a, b) => a - b);
+  const level = renderLevels();
+  const ofLevel = conversations.filter((c) => levelOf(c) === level);
+  const lessons = [...new Set(ofLevel.map((c) => c.lesson))].sort((a, b) => a - b);
   $('grid').replaceChildren(...lessons.map((lesson, i) => {
-    const count = conversations.filter((c) => c.lesson === lesson).length;
-    return stagger(el('button', { className: 'tile', onclick: () => openLesson(lesson) },
-      el('span', { className: 'badge' }, icon(LESSONS[lesson]?.icon ?? 'message-circle')),
+    const count = ofLevel.filter((c) => c.lesson === lesson).length;
+    const about = LESSONS[level]?.[lesson];
+    return stagger(el('button', { className: 'tile', onclick: () => openLesson(level, lesson) },
+      el('span', { className: 'badge' }, icon(about?.icon ?? 'message-circle')),
       el('strong', { textContent: lesson }),
-      el('span', { textContent: LESSONS[lesson]?.title ?? 'Lektion' }),
+      el('span', { textContent: about?.title ?? 'Lektion' }),
       el('small', { textContent: count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
   }));
 }
 
-function openLesson(lesson) {
+function openLesson(level, lesson) {
   currentLesson = lesson;
-  $('theme').replaceChildren(...(LESSONS[lesson] ? [icon(LESSONS[lesson].icon), ` ${LESSONS[lesson].title}`] : []));
-  $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c, i) => stagger(dialogueRow(c), i)));
+  const about = LESSONS[level]?.[lesson];
+  $('theme').replaceChildren(...(about ? [icon(about.icon), ` ${level} · ${about.title}`] : []));
+  $('list').replaceChildren(...conversations
+    .filter((c) => levelOf(c) === level && c.lesson === lesson)
+    .map((c, i) => stagger(dialogueRow(c), i)));
   $('lesson').scrollTop = 0;
   go('lesson');
 }

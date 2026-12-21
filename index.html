@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'">
   <meta name="theme-color" content="#1f6f5b">
-  <title>Sprich A2</title>
+  <title>Sprich Deutsch</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" href="icons/icon-192.png">
@@ -14,7 +14,7 @@
 <body>
   <header>
     <button id="back" class="icon" aria-label="Zurück" hidden><svg class="i" aria-hidden="true"><use href="icons/icons.svg#chevron-left"/></svg></button>
-    <h1 id="title">Sprich A2</h1>
+    <h1 id="title">Sprich Deutsch</h1>
     <button id="toggle-text" class="icon" aria-label="Den ganzen Dialog zeigen" title="Den ganzen Dialog zeigen" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/icons.svg#scroll-text"/></svg></button>
     <button id="open-settings" class="icon" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="icons/icons.svg#settings"/></svg></button>
   </header>
@@ -30,6 +30,7 @@
       <h2>Meine Favoriten</h2>
       <div id="favorite-list"></div>
     </section>
+    <div id="levels" role="group" aria-label="Niveau" hidden></div>
     <div id="grid"></div>
   </main>
 

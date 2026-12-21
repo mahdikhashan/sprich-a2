@@ -127,3 +127,8 @@ legend { font-size: 1.2rem; }
 #favorites h2 { margin-top: 0; }
 #favorites { margin-bottom: 1rem; }
 @keyframes beat { 50% { transform: scale(1.35); } }
+
+/* level switch */
+#levels { display: flex; gap: .4rem; }
+#levels button { flex: 1; font-weight: 600; }
+#levels button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
