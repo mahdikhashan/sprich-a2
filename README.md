@@ -90,7 +90,7 @@ A list of:
 
 ## Change the behaviour
 
-The role-play instructions are in [`prompt.js`](prompt.js).
+The role-play instructions are in [`prompt.js`](prompt.js), with separate language rules for A1 and A2 (`LEVEL_RULES`).
 
 ## Third party
 

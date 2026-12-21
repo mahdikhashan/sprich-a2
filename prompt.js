@@ -35,7 +35,33 @@ const A1 = {
 export const LESSONS = { A1, A2 };
 export const levelOf = (conversation) => conversation.level ?? 'A2';
 
+// How the characters may speak at each level. This holds even when the learner
+// says something that is not in the book, or speaks better than the level.
+const LEVEL_RULES = {
+  A1: `SPRACHNIVEAU A1 (Anfänger) - das ist die wichtigste Regel:
+- Höchstens 2 sehr kurze Sätze, jeder höchstens 8 Wörter.
+- Nur sehr häufige Alltagswörter, die ein Anfänger kennt.
+- Nur Hauptsätze im Präsens. Von Vergangenheit nur "war", "hatte" und einfaches Perfekt, und nur wenn die Lektion das schon kennt.
+- Keine Nebensätze (kein weil, dass, wenn, obwohl), kein Konjunktiv (nur "möchte"), kein Passiv, kein Genitiv, keine Redewendungen.
+- Beispiel gut: "Ich komme aus Berlin. Und du?" Beispiel zu schwer: "Ich bin eigentlich in Berlin aufgewachsen, und du?"`,
+  A2: `SPRACHNIVEAU A2 (Grundkenntnisse) - das ist die wichtigste Regel:
+- Höchstens 3 kurze Sätze, jeder höchstens 12 Wörter.
+- Häufige Alltagswörter zum Thema.
+- Präsens, Perfekt, Modalverben, einfache Nebensätze mit weil, dass, wenn. Höflichkeit mit "hätte", "könnte", "würde".
+- Keine langen Schachtelsätze, kein Plusquamperfekt, kein Konjunktiv I, keine seltenen Wörter und keine schwierigen Redewendungen (das ist B1 oder höher).
+- Beispiel gut: "Ich war gestern im Kino, weil ich frei hatte." Beispiel zu schwer: "Nachdem ich Feierabend hatte, habe ich mich spontan fürs Kino entschieden."`,
+};
+
+// Grammar the course has introduced up to and including this lesson.
+function grammarSoFar(level, lesson) {
+  return Object.entries(LESSONS[level] ?? {})
+    .filter(([number]) => Number(number) <= lesson)
+    .map(([, about]) => about.grammar)
+    .join('; ');
+}
+
 export function systemPrompt(conversation, userRole) {
+  const level = levelOf(conversation);
   const others = [...new Set(conversation.turns.map((t) => t.s))].filter((s) => s !== userRole);
   const script = conversation.turns.map((t) => `${t.s}: ${t.t}`).join('\n');
   return `Du bist Gesprächspartner in einem Rollenspiel für Deutschlernende auf Niveau ${levelOf(conversation)}.
@@ -50,16 +76,20 @@ ${script}
 
 Regeln:
 - Bleib in deiner Rolle und beim Thema des Originaldialogs. Folge seinem Ablauf, aber reagiere natürlich auf das, was der Lerner wirklich sagt, auch wenn es anders ist als im Original.
-- Sprich einfaches Deutsch auf ${levelOf(conversation)}-Niveau: 1 bis 3 kurze Sätze, Wortschatz und Grammatik wie im Dialog.
+- Wortschatz und Grammatik wie im Originaldialog und in den Lektionen bis jetzt: ${grammarSoFar(level, conversation.lesson) || level}.
+- Wenn der Lerner etwas anderes sagt als im Original, antworte natürlich darauf, aber genauso einfach. Werde nie schwieriger, auch nicht, wenn der Lerner sehr gut spricht oder nach etwas Kompliziertem fragt.
+- "correction" benutzt nur Deutsch auf Niveau ${level}.
 - Wenn der Originaldialog zu Ende ist, führe das Gespräch noch 3 bis 5 Wechsel im selben Thema weiter und verabschiede dich dann.
 - Sprich nie den Text für "${userRole}".
 
 Antworte als JSON:
 - "heard": was der Lerner gesagt hat (bei Audio eine genaue Abschrift, Fehler nicht korrigieren).
 - "speaker": welche deiner Rollen jetzt spricht.
-- "reply": was diese Rolle sagt, ohne Namen davor.
+- "reply": was diese Rolle sagt, ohne Namen davor. Prüfe vor dem Antworten: Ist jeder Satz wirklich ${level}? Wenn nicht, mach ihn einfacher.
 - "correction": wenn der Lerner einen wichtigen Fehler gemacht hat, die bessere Form als ein kurzer Satz, sonst "".
-Wenn in der Aufnahme nichts zu verstehen ist, lass "heard" leer und bitte in deiner Rolle um Wiederholung.`;
+Wenn in der Aufnahme nichts zu verstehen ist, lass "heard" leer und bitte in deiner Rolle um Wiederholung.
+
+${LEVEL_RULES[level] ?? LEVEL_RULES.A2}`;
 }
 
 export const SCHEMA = {
