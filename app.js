@@ -144,18 +144,17 @@ const setStatus = (text) => ($('status').textContent = text);
 function setBusy(busy) {
   if (session) session.busy = busy;
   $('mic').disabled = busy;
-  $('text').disabled = busy;
 }
 
-async function send(part) {
+async function send(recording) {
   const current = session;
   setBusy(true);
   setStatus('Einen Moment …');
   try {
-    const userEntry = { role: 'user', parts: [part] };
+    const userEntry = { role: 'user', parts: [recording] };
     const answer = await ask([...current.history, userEntry], systemPrompt(current.conversation, current.role));
     if (session !== current) return; // user left the chat meanwhile
-    const heard = part.text ?? answer.heard;
+    const { heard } = answer;
     if (heard) {
       addMessage(current.role, heard, { mine: true, correction: answer.correction });
       current.userTurns++;
@@ -212,7 +211,7 @@ $('mic').onclick = async () => {
       $('mic').classList.add('recording');
       setStatus('Ich höre zu … tippe noch einmal zum Senden.');
     } catch {
-      setStatus('Kein Mikrofon-Zugriff. Bitte erlauben oder tippen.');
+      setStatus('Kein Mikrofon-Zugriff. Bitte im Browser erlauben.');
     }
     return;
   }
@@ -223,15 +222,6 @@ $('mic').onclick = async () => {
   } catch {
     setStatus('Die Aufnahme hat nicht geklappt. Bitte noch einmal.');
   }
-};
-
-$('type').onsubmit = (event) => {
-  event.preventDefault();
-  const text = $('text').value.trim();
-  if (!text || session.busy || needKey()) return;
-  unlockSpeech();
-  $('text').value = '';
-  send({ text });
 };
 
 $('hint').onclick = () => {

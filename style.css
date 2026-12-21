@@ -48,7 +48,6 @@ footer { border-top: 1px solid var(--line); padding: .5rem 1rem calc(.6rem + env
 #mic.recording { background: #c0392b; animation: pulse 1s infinite alternate; }
 #mic:disabled { opacity: .4; }
 @keyframes pulse { to { transform: scale(1.08); } }
-#type { display: flex; gap: .5rem; margin-top: .6rem; }
 dialog { border: 1px solid var(--line); border-radius: 1rem; background: var(--bg); color: var(--fg); width: min(92vw, 30rem); }
 dialog h2 { margin-top: 0; }
 dialog label { display: block; margin-bottom: .8rem; }
