@@ -1,0 +1,5 @@
+ort.wasm.min.js, ort-wasm-simd.wasm: ONNX Runtime Web 1.18.0, (c) Microsoft, MIT licence.
+phonemize.js: from @mintplex-labs/piper-tts-web 1.0.5 (MIT), the loader of the Piper phonemizer.
+Not stored here, downloaded by the browser when the user asks for the voices:
+- piper_phonemize .wasm/.data (@diffusionstudio/piper-wasm 1.0.0; contains eSpeak NG, GPL-3.0)
+- voice models from huggingface.co/rhasspy/piper-voices (see each voice's model card)

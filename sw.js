@@ -1,7 +1,7 @@
 // Network first, cached copy when offline. Only the app's own files are cached.
-const CACHE = 'sprich-a2-v18';
+const CACHE = 'sprich-a2-v19';
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'audio.js', 'voices.js', 'usage.js', 'prompt.js', 'samples.json',
+  './', 'index.html', 'style.css', 'app.js', 'audio.js', 'voices.js', 'piper.js', 'piper-worker.js', 'vendor/piper/ort.wasm.min.js', 'vendor/piper/phonemize.js', 'usage.js', 'prompt.js', 'samples.json',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/ui.svg',
 ];
 
@@ -12,7 +12,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('sprich-a2-') && k !== CACHE).map((k) => caches.delete(k)))),
   );
   self.clients.claim();
 });

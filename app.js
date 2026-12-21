@@ -1,5 +1,6 @@
 import { systemPrompt, SCHEMA, LESSONS } from './prompt.js';
 import { usage, countRequest, cloudflareLeft, CLOUDFLARE_DAILY } from './usage.js';
+import { voicesReady, downloadVoices } from './piper.js';
 import { castVoices } from './voices.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
 
@@ -198,7 +199,6 @@ function say(...turns) {
   setSpeaking(true);
   setStatus(waiting);
   speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), {
-    key: settings.key,
     rate: settings.rate,
   }).finally(() => {
     if (mine !== speech) return;
@@ -465,6 +465,25 @@ function renderUsage() {
   $('gemini-usage').replaceChildren(...(models.length ? models : [el('li', { textContent: 'Heute noch nicht benutzt.' })]));
 }
 
+// ---------- voices ----------
+
+async function offerVoices() {
+  $('voices').hidden = await voicesReady().catch(() => true);
+}
+
+$('voices').onclick = async () => {
+  const button = $('voices');
+  button.disabled = true;
+  try {
+    await downloadVoices((percent) => (button.textContent = `Die Stimmen werden geladen: ${percent} %`));
+    button.hidden = true;
+    notice('Die neuen Stimmen sind jetzt da.');
+  } catch {
+    button.textContent = 'Das hat nicht geklappt. Tippe hier und versuch es noch einmal.';
+  }
+  button.disabled = false;
+};
+
 // ---------- settings ----------
 
 function openSettings() {
@@ -523,6 +542,7 @@ $('unlock').onsubmit = (event) => {
 };
 
 $('search').oninput = search;
+offerVoices();
 history.replaceState('home', '');
 load();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

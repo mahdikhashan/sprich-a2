@@ -11,7 +11,7 @@ Proof of concept: plain HTML and JavaScript and one small Vercel function, no bu
 3. Tap ⚙ and paste a free Gemini API key from <https://aistudio.google.com/apikey>.
 4. Open a lesson, choose a dialogue and a role, then hold the microphone while you speak and let go to send.
 
-Characters speak with natural male or female Gemini voices (`voices.js`). If that is not available, for example without a key or over the free limit, the phone's own German voice is used.
+Characters speak with German [Piper](https://github.com/rhasspy/piper) voices that run on your phone: Thorsten (male) and Kerstin (female), chosen per character in `voices.js`. Tap **Schöne Stimmen laden** once (about 160 MB). Until then the phone's own German voice speaks.
 
 Every recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
 
@@ -57,7 +57,7 @@ npx vercel env add CF_ACCOUNT_ID production
 npx vercel env add CF_API_TOKEN production
 ```
 
-Speech recognition and replies then need no key in the app. The natural voice still uses Gemini; without a Gemini key the phone's voice speaks.
+Speech recognition and replies then need no key in the app.
 
 ## Usage display
 

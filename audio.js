@@ -1,8 +1,8 @@
 // Recording: MediaRecorder -> 16 kHz mono WAV, so iOS and Android send the same format.
-// Playback: Gemini's speech model for natural voices (free tier), with the
-// phone's built-in German voice as the fallback when that is not available.
+// Playback: the Piper voices (see piper.js) once they are downloaded, with the
+// phone's built-in German voice until then and when something goes wrong.
 
-import { countRequest } from './usage.js';
+import { synthesize, voicesReady } from './piper.js';
 
 let recorder, chunks, stream;
 
@@ -73,8 +73,7 @@ export function releaseSound() {
   tone.stop(now + 0.2);
 }
 
-const TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts']; // separate quotas
-const cache = new Map(); // replaying a line must not cost another request
+const cache = new Map(); // replaying a line needs no second computation
 let player, source, turn = 0;
 
 // iOS only allows sound that was first started by a tap.
@@ -92,14 +91,13 @@ export function stopSpeaking() {
 }
 
 // lines: [{ text, voice: { name, gender } }], spoken one after the other.
-export async function speak(lines, { key, rate = 0.9, onSound = () => {} } = {}) {
+export async function speak(lines, { rate = 0.9, onSound = () => {} } = {}) {
   stopSpeaking();
   const mine = turn;
   for (const { text, voice } of lines) {
     let buffer;
     try {
-      if (!key) throw new Error('no key');
-      buffer = await synthesize(text, voice.name, rate, key);
+      buffer = await natural(text, voice.gender, rate);
     } catch {
       if (mine !== turn) return;
       onSound();
@@ -114,33 +112,16 @@ export async function speak(lines, { key, rate = 0.9, onSound = () => {} } = {})
   }
 }
 
-async function synthesize(text, voice, rate, key) {
-  const style = rate < 0.85 ? 'warm and friendly, slow and very clear' : 'warm, friendly and natural, clear';
-  const id = `${voice}|${style}|${text}`;
+async function natural(text, gender, rate) {
+  const id = `${gender}|${rate}|${text}`;
   if (cache.has(id)) return cache.get(id);
-  let response;
-  for (const model of TTS_MODELS) {
-    response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        model,
-        input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style }] }] }],
-        response_format: { type: 'audio' },
-        generation_config: { speech_config: [{ voice }] },
-      }),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (response.ok || response.status === 429) countRequest('gemini', { model, limited: !response.ok });
-    if (![404, 429, 500, 503].includes(response.status)) break;
-  }
-  if (!response.ok) throw new Error(`TTS ${response.status}`);
-  const { steps = [] } = await response.json();
-  const audio = steps.filter((s) => s.type === 'model_output')
-    .flatMap((s) => s.content ?? []).filter((c) => c.type === 'audio').at(-1);
-  const bytes = Uint8Array.from(atob(audio.data), (c) => c.charCodeAt(0)); // a WAV file
+  if (!(await voicesReady())) throw new Error('not downloaded');
+  const wav = await Promise.race([
+    synthesize(text, gender, rate),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('too slow')), 30000)),
+  ]);
   player ??= new AudioContext();
-  const buffer = await player.decodeAudioData(bytes.buffer);
+  const buffer = await player.decodeAudioData(wav);
   cache.set(id, buffer);
   return buffer;
 }
