@@ -1,7 +1,7 @@
 // Network first, cached copy when offline. Only the app's own files are cached.
-const CACHE = 'sprich-a2-v4';
+const CACHE = 'sprich-a2-v5';
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'audio.js', 'prompt.js', 'samples.json',
+  './', 'index.html', 'style.css', 'app.js', 'audio.js', 'voices.js', 'prompt.js', 'samples.json',
   'manifest.webmanifest', 'icons/icon-192.png',
 ];
 

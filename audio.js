@@ -1,5 +1,6 @@
 // Recording: MediaRecorder -> 16 kHz mono WAV, so iOS and Android send the same format.
-// Playback: the phone's built-in German voice (free, no API calls).
+// Playback: Gemini's speech model for natural voices (free tier), with the
+// phone's built-in German voice as the fallback when that is not available.
 
 let recorder, chunks, stream;
 
@@ -54,18 +55,86 @@ async function toWavBase64(blob) {
   return btoa(binary);
 }
 
-// iOS only allows speech after it has been triggered once by a tap.
+const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+const cache = new Map(); // replaying a line must not cost another request
+let player, source, turn = 0;
+
+// iOS only allows sound that was first started by a tap.
 export function unlockSpeech() {
   speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  player ??= new AudioContext();
+  player.resume();
 }
 
-export function speak(text, { rate = 0.9, voiceIndex = 0 } = {}) {
+export function stopSpeaking() {
+  turn++;
   speechSynthesis.cancel();
+  source?.stop();
+  source = null;
+}
+
+// lines: [{ text, voice: { name, gender } }], spoken one after the other.
+export async function speak(lines, { key, rate = 0.9 } = {}) {
+  stopSpeaking();
+  const mine = turn;
+  for (const { text, voice } of lines) {
+    let buffer;
+    try {
+      if (!key) throw new Error('no key');
+      buffer = await synthesize(text, voice.name, rate, key);
+    } catch {
+      if (mine === turn) deviceVoice(text, voice.gender, rate);
+      continue;
+    }
+    if (mine !== turn) return; // something newer is playing, or the user left
+    await play(buffer);
+    if (mine !== turn) return;
+  }
+}
+
+async function synthesize(text, voice, rate, key) {
+  const style = rate < 0.85 ? 'warm and friendly, slow and very clear' : 'warm, friendly and natural, clear';
+  const id = `${voice}|${style}|${text}`;
+  if (cache.has(id)) return cache.get(id);
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      model: TTS_MODEL,
+      input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style }] }] }],
+      response_format: { type: 'audio' },
+      generation_config: { speech_config: [{ voice }] },
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`TTS ${response.status}`);
+  const { steps = [] } = await response.json();
+  const audio = steps.filter((s) => s.type === 'model_output')
+    .flatMap((s) => s.content ?? []).filter((c) => c.type === 'audio').at(-1);
+  const bytes = Uint8Array.from(atob(audio.data), (c) => c.charCodeAt(0)); // a WAV file
+  player ??= new AudioContext();
+  const buffer = await player.decodeAudioData(bytes.buffer);
+  cache.set(id, buffer);
+  return buffer;
+}
+
+async function play(buffer) {
+  await player.resume(); // iOS pauses it after the microphone was used
+  source = player.createBufferSource();
+  source.buffer = buffer;
+  source.connect(player.destination);
+  const ended = new Promise((resolve) => (source.onended = resolve));
+  source.start();
+  await ended;
+}
+
+function deviceVoice(text, gender, rate) {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'de-DE';
   utterance.rate = rate;
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('de'));
-  if (voices.length) utterance.voice = voices[voiceIndex % voices.length];
-  utterance.pitch = 1 + (voiceIndex % 3) * 0.15;
+  const german = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('de'));
+  const names = gender === 'male' ? /markus|yannick|martin|conrad|\bmale$/i : /anna|petra|helena|katja|female$/i;
+  utterance.voice = german.find((v) => names.test(v.name)) ?? german[0] ?? null;
+  utterance.pitch = gender === 'male' ? 0.85 : 1.1;
   speechSynthesis.speak(utterance);
 }

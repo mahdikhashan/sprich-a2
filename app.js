@@ -1,5 +1,6 @@
 import { systemPrompt, SCHEMA, THEMES } from './prompt.js';
-import { startRecording, stopRecording, cancelRecording, isRecording, speak, unlockSpeech } from './audio.js';
+import { castVoices } from './voices.js';
+import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -43,7 +44,7 @@ function go(screen) {
 
 window.onpopstate = (event) => {
   cancelRecording();
-  speechSynthesis.cancel();
+  stopSpeaking();
   $('mic').classList.remove('recording');
   setBusy(false);
   session = null;
@@ -116,22 +117,23 @@ function startChat(conversation, role) {
   }
   if (!opening.length) return setStatus('Du beginnst. Tippe auf das Mikrofon oder auf „Tipp“.');
   for (const turn of opening) addMessage(turn.s, turn.t);
-  say(opening.map((t) => t.t).join(' '), opening[0].s);
+  say(...opening);
   session.history.push(
     { role: 'user', parts: [{ text: '(Start)' }] },
     { role: 'model', parts: [{ text: JSON.stringify({ heard: '', speaker: opening.at(-1).s, reply: opening.map((t) => t.t).join(' '), correction: '' }) }] },
   );
 }
 
-function say(text, speaker) {
-  const speakers = [...new Set(session.conversation.turns.map((t) => t.s))];
-  speak(text, { rate: settings.rate, voiceIndex: Math.max(0, speakers.indexOf(speaker)) });
+function say(...turns) {
+  const cast = castVoices(rolesOf(session.conversation));
+  const fallback = cast.get(rolesOf(session.conversation).find((r) => r !== session.role));
+  speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), { key: settings.key, rate: settings.rate });
 }
 
 function addMessage(speaker, text, { mine = false, correction = '' } = {}) {
   const words = el('span', { textContent: text, onclick: () => words.classList.toggle('shown') });
   const name = el('b', { textContent: speaker });
-  if (!mine) name.append(el('button', { textContent: '🔊', ariaLabel: 'Nochmal hören', onclick: () => say(text, speaker) }));
+  if (!mine) name.append(el('button', { textContent: '🔊', ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }));
   const bubble = el('div', { className: mine ? 'msg me' : 'msg' }, name, words);
   if (correction) bubble.append(el('span', { className: 'tip', textContent: `✏️ ${correction}` }));
   $('messages').append(bubble);
@@ -160,7 +162,7 @@ async function send(recording) {
       current.userTurns++;
     }
     addMessage(answer.speaker, answer.reply);
-    say(answer.reply, answer.speaker);
+    say({ s: answer.speaker, t: answer.reply });
     // Keep the transcript in the history, not the audio, to stay small.
     current.history.push(
       { role: 'user', parts: [{ text: heard || '(unverständlich)' }] },
@@ -205,7 +207,7 @@ $('mic').onclick = async () => {
   if (needKey() || session.busy) return;
   unlockSpeech();
   if (!isRecording()) {
-    speechSynthesis.cancel();
+    stopSpeaking();
     try {
       await startRecording();
       $('mic').classList.add('recording');

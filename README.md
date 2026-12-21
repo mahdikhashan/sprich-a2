@@ -11,6 +11,8 @@ Proof of concept: plain HTML and JavaScript, no build step, no server.
 3. Tap ⚙ and paste a free Gemini API key from <https://aistudio.google.com/apikey>.
 4. Open a lesson, choose a dialogue and a role, then tap the microphone to start and again to send.
 
+Characters speak with natural male or female Gemini voices (`voices.js`). If that is not available, for example without a key or over the free limit, the phone's own German voice is used.
+
 **Text verbergen** blurs the messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
 
 ## Deploy on Vercel
