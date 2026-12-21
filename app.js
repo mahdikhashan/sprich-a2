@@ -47,6 +47,7 @@ function show(screen) {
   for (const id of ['home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
   $('back').hidden = screen === 'home';
   $('toggle-text').hidden = screen !== 'chat';
+  $('open-settings').hidden = screen !== 'home';
   $('title').textContent = {
     home: 'Sprich A2',
     lesson: `Lektion ${currentLesson}`,
