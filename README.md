@@ -8,7 +8,7 @@ Proof of concept: plain HTML and JavaScript and one small Vercel function, no bu
 
 1. Open the deployed site on your phone and enter the app password.
 2. On the first visit, pick the voice.
-3. Add it to the home screen (iOS: Share → *Add to Home Screen*; Android: menu → *Install app*).
+3. Add it to the home screen or install it on your computer (the app offers this at the start) (iOS: Share → *Add to Home Screen*; Android: menu → *Install app*).
 4. Open a lesson, choose a dialogue and a role, then hold the microphone while you speak and let go to send.
 
 Characters speak with German [Piper](https://github.com/rhasspy/piper) voices that run on your phone: Thorsten (male) and Kerstin (female), chosen per character in `voices.js`. Tap **Schöne Stimmen laden** once (about 160 MB). Until then the phone's own German voice speaks.

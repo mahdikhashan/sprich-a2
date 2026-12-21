@@ -1,7 +1,7 @@
 // Network first, cached copy when offline. Only the app's own files are cached.
-const CACHE = 'sprich-a2-v37';
+const CACHE = 'sprich-a2-v38';
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'audio.js', 'voices.js', 'piper.js', 'piper-worker.js', 'vendor/piper/ort.wasm.min.js', 'vendor/piper/phonemize.js', 'usage.js', 'script.js', 'analytics.js', 'prompt.js', 'samples.json',
+  './', 'index.html', 'style.css', 'app.js', 'audio.js', 'voices.js', 'piper.js', 'piper-worker.js', 'vendor/piper/ort.wasm.min.js', 'vendor/piper/phonemize.js', 'usage.js', 'install.js', 'script.js', 'analytics.js', 'prompt.js', 'samples.json',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icons.svg',
 ];
 

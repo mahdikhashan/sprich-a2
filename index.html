@@ -19,6 +19,14 @@
     <button id="open-settings" class="icon" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="icons/icons.svg#settings"/></svg></button>
   </header>
 
+  <aside id="install" hidden aria-label="App installieren">
+    <p id="install-text"></p>
+    <div>
+      <button id="install-yes" class="button" type="button" hidden>Installieren</button>
+      <button id="install-later" type="button">Später</button>
+    </div>
+  </aside>
+
   <main id="home">
     <p id="notice" class="notice" hidden></p>
     <form id="unlock" hidden>
@@ -96,6 +104,7 @@
     </form>
   </dialog>
 
+  <script type="module" src="install.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

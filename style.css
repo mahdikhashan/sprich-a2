@@ -130,3 +130,9 @@ legend { font-size: 1.2rem; }
 #levels { display: flex; gap: .4rem; }
 #levels button { flex: 1; font-weight: 600; }
 #levels button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* offer to install the app */
+#install { margin: .8rem 1rem 0; padding: .8rem 1rem; background: var(--me); border: 1px solid var(--accent); border-radius: .9rem; animation: rise .35s ease-out; }
+#install p { margin: 0 0 .6rem; }
+#install div { display: flex; gap: .5rem; justify-content: flex-end; }
+body:has(#chat:not([hidden])) #install { display: none; } /* never in the way while speaking */
