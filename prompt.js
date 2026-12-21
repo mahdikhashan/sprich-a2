@@ -1,7 +1,7 @@
 // Everything the model is told about the role play lives here.
 
 // Short theme labels per lesson (A2), written for this app.
-const THEMES = {
+export const THEMES = {
   1: 'Kennenlernen, Deutsch lernen', 2: 'Kleidung und Aussehen', 3: 'Familie und Freunde',
   4: 'Wohnen', 5: 'Essen und Einkaufen', 6: 'Stadt, Kunst und Gefühle',
   7: 'Schule und Beruf', 8: 'Körper und Gesundheit', 9: 'Medien und Feste',

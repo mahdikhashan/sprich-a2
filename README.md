@@ -9,7 +9,7 @@ Proof of concept: plain HTML and JavaScript, no build step, no server.
 1. Open the deployed site on your phone and enter the app password.
 2. Add it to the home screen (iOS: Share → *Add to Home Screen*; Android: menu → *Install app*).
 3. Tap ⚙ and paste a free Gemini API key from <https://aistudio.google.com/apikey>.
-4. Choose a dialogue and a role, then tap the microphone to start and again to send.
+4. Open a lesson, choose a dialogue and a role, then tap the microphone to start and again to send.
 
 **Text verbergen** blurs the messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
 

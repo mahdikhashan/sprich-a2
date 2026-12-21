@@ -1,4 +1,4 @@
-import { systemPrompt, SCHEMA } from './prompt.js';
+import { systemPrompt, SCHEMA, THEMES } from './prompt.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, unlockSpeech } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,50 +16,87 @@ const settings = {
 };
 
 let conversations = [];
+let currentLesson = null;
+let current = null; // the conversation being set up
 let session = null; // { conversation, role, history, userTurns, busy }
 
 // ---------- screens ----------
+// home (lesson grid) -> lesson (its dialogues) -> setup (pick a role) -> chat.
+// Each step is a browser history entry, so the phone's back button works too.
 
 function show(screen) {
-  for (const id of ['home', 'setup', 'chat']) $(id).hidden = id !== screen;
+  for (const id of ['home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
   $('back').hidden = screen === 'home';
   $('toggle-text').hidden = screen !== 'chat';
-  if (screen === 'home') $('title').textContent = 'Sprich A2';
+  $('title').textContent = {
+    home: 'Sprich A2',
+    lesson: `Lektion ${currentLesson}`,
+    setup: `L${current?.lesson} · ${current?.title}`,
+    chat: `L${current?.lesson} · ${current?.title}`,
+  }[screen];
 }
 
-function goHome() {
+function go(screen) {
+  history.pushState(screen, '');
+  show(screen);
+}
+
+window.onpopstate = (event) => {
   cancelRecording();
   speechSynthesis.cancel();
+  $('mic').classList.remove('recording');
+  setBusy(false);
   session = null;
-  show('home');
+  const screen = event.state ?? 'home';
+  // A chat cannot be resumed with "forward", so show its role choice instead.
+  show(screen === 'chat' ? 'setup' : screen);
+};
+
+$('back').onclick = () => history.back();
+
+const rolesOf = (c) => [...new Set(c.turns.map((t) => t.s))];
+
+function dialogueButton(c, prefix = '') {
+  return el('button', { className: 'item', onclick: () => openSetup(c) },
+    `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
+    el('small', { textContent: c.turns[0].t }));
 }
 
-function renderList() {
-  const query = $('search').value.toLowerCase();
-  const list = $('list');
-  list.replaceChildren();
-  let lesson;
-  for (const c of conversations) {
-    const roles = [...new Set(c.turns.map((t) => t.s))].join(', ');
-    const haystack = `${c.title} ${roles} ${c.turns.map((t) => t.t).join(' ')}`.toLowerCase();
-    if (query && !haystack.includes(query)) continue;
-    if (c.lesson !== lesson) {
-      lesson = c.lesson;
-      list.append(el('h2', { textContent: `Lektion ${lesson}` }));
-    }
-    list.append(el('button', { className: 'item', onclick: () => openSetup(c) },
-      `${c.title} · ${roles}`,
-      el('small', { textContent: c.turns[0].t })));
-  }
+function renderGrid() {
+  const lessons = [...new Set(conversations.map((c) => c.lesson))].sort((a, b) => a - b);
+  $('grid').replaceChildren(...lessons.map((lesson) => {
+    const count = conversations.filter((c) => c.lesson === lesson).length;
+    return el('button', { className: 'tile', onclick: () => openLesson(lesson) },
+      el('strong', { textContent: lesson }),
+      el('span', { textContent: THEMES[lesson] ?? 'Lektion' }),
+      el('small', { textContent: count === 1 ? '1 Dialog' : `${count} Dialoge` }));
+  }));
+}
+
+function openLesson(lesson) {
+  currentLesson = lesson;
+  $('theme').textContent = THEMES[lesson] ?? '';
+  $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c) => dialogueButton(c)));
+  $('lesson').scrollTop = 0;
+  go('lesson');
+}
+
+// Searching on the home page looks through all lessons.
+function search() {
+  const query = $('search').value.trim().toLowerCase();
+  $('grid').hidden = Boolean(query);
+  const matches = query ? conversations.filter((c) =>
+    `${c.title} ${rolesOf(c).join(' ')} ${c.turns.map((t) => t.t).join(' ')}`.toLowerCase().includes(query)) : [];
+  $('results').replaceChildren(...matches.map((c) => dialogueButton(c, `L${c.lesson} · `)));
+  if (query && !matches.length) $('results').append(el('p', { className: 'muted', textContent: 'Nichts gefunden.' }));
 }
 
 function openSetup(conversation) {
-  $('title').textContent = `L${conversation.lesson} · ${conversation.title}`;
-  const roles = [...new Set(conversation.turns.map((t) => t.s))];
-  $('roles').replaceChildren(...roles.map((role) =>
-    el('button', { textContent: role, onclick: () => startChat(conversation, role) })));
+  current = conversation;
+  $('roles').replaceChildren(...rolesOf(conversation).map((role) =>
+    el('button', { textContent: role, onclick: () => { go('chat'); startChat(conversation, role); } })));
   $('preview').replaceChildren(el('p', { textContent: `${conversation.turns[0].s}: „${conversation.turns[0].t}“ …` }));
-  show('setup');
+  go('setup');
 }
 
 // ---------- chat ----------
@@ -68,7 +105,6 @@ function startChat(conversation, role) {
   unlockSpeech();
   session = { conversation, role, history: [], userTurns: 0, busy: false };
   $('messages').replaceChildren();
-  show('chat');
   applyTextVisibility();
   setStatus('Tippe auf das Mikrofon und sprich.');
 
@@ -222,12 +258,6 @@ $('toggle-text').onclick = () => {
   applyTextVisibility();
 };
 
-$('back').onclick = () => {
-  $('mic').classList.remove('recording');
-  setBusy(false);
-  goHome();
-};
-
 // ---------- settings ----------
 
 function openSettings() {
@@ -272,7 +302,8 @@ async function load() {
   $('unlock').hidden = true;
   $('search').hidden = false;
   notice(usesSamples ? 'Das sind Beispieldialoge.' : '');
-  renderList();
+  renderGrid();
+  search();
 }
 
 $('unlock').onsubmit = (event) => {
@@ -281,6 +312,7 @@ $('unlock').onsubmit = (event) => {
   load();
 };
 
-$('search').oninput = renderList;
+$('search').oninput = search;
+history.replaceState('home', '');
 load();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
