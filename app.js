@@ -150,7 +150,7 @@ function startChat(conversation, role) {
   );
 }
 
-// The rest of the book's dialogue sits below the chat in gray; the next line stands out.
+// Below the chat, in gray: the next line of the book's dialogue for each side.
 function renderUpcoming() {
   const { turns } = session.conversation;
   // Everything before the learner's next line has been spoken already.
@@ -158,7 +158,9 @@ function renderUpcoming() {
   let from = turns.findIndex((t) => t.s === session.role && seen++ === session.userTurns);
   if (from === -1) from = turns.length;
 
-  const ghosts = turns.slice(from).map((turn, i) => {
+  const rest = turns.slice(from);
+  const nextOfEach = [rest.find((t) => t.s === session.role), rest.find((t) => t.s !== session.role)];
+  const ghosts = rest.filter((t) => nextOfEach.includes(t)).map((turn, i) => {
     const mine = turn.s === session.role;
     const words = el('span', { textContent: turn.t, onclick: () => words.classList.toggle('shown') });
     return el('div', { className: `msg ghost${mine ? ' me' : ''}${i === 0 ? ' next' : ''}` },
