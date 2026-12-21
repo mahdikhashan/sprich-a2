@@ -43,6 +43,8 @@ function show(screen) {
   for (const id of ['welcome', 'home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
   $('back').hidden = screen === 'home' || screen === 'welcome';
   $('toggle-text').hidden = screen !== 'chat';
+  $('chat-heart').hidden = screen !== 'chat';
+  if (screen === 'chat') $('chat-heart').setAttribute('aria-pressed', favorites().has(favoriteId(current)));
   $('open-settings').hidden = screen !== 'home';
   $('title').textContent = {
     welcome: 'Willkommen',
@@ -66,6 +68,7 @@ window.onpopstate = (event) => {
   const screen = event.state ?? 'home';
   // A chat cannot be resumed with "forward", so show its role choice instead.
   show(screen === 'chat' ? 'setup' : screen);
+  if (screen === 'lesson') refreshHearts();
   renderUsage();
   renderFavorites();
 };
@@ -100,11 +103,23 @@ function dialogueRow(c, prefix = '') {
     heart.setAttribute('aria-pressed', favorites().has(favoriteId(c)));
     renderFavorites();
   };
+  heart.dataset.id = favoriteId(c);
   return el('div', { className: 'row' },
     el('button', { className: 'item', onclick: () => openSetup(c) },
       `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
       el('small', { textContent: c.turns[0].t })),
     heart);
+}
+
+// The heart at the top of the chat belongs to the dialogue being played.
+$('chat-heart').onclick = () => {
+  toggleFavorite(current);
+  $('chat-heart').setAttribute('aria-pressed', favorites().has(favoriteId(current)));
+};
+
+function refreshHearts() {
+  const all = favorites();
+  document.querySelectorAll('.row .heart').forEach((heart) => heart.setAttribute('aria-pressed', all.has(heart.dataset.id)));
 }
 
 function renderFavorites() {
