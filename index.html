@@ -33,32 +33,33 @@
 
   <main id="welcome" hidden>
     <form id="welcome-form">
-      <p>Hier übst du Dialoge auf Deutsch. Bitte wähle zuerst drei Dinge. Du kannst sie später in den Einstellungen ändern.</p>
-
-      <fieldset>
-        <legend>1. Welche KI soll antworten?</legend>
+      <fieldset data-step="ai">
+        <legend>Welche KI soll antworten?</legend>
         <label class="choice"><input type="radio" name="provider" value="cloudflare" checked>
-          <span><b>Cloudflare</b><small>Du brauchst hier keinen Schlüssel.</small></span></label>
+          <span><b>Cloudflare</b><small>ohne Schlüssel</small></span></label>
         <label class="choice"><input type="radio" name="provider" value="gemini">
-          <span><b>Google Gemini</b><small>Du brauchst einen eigenen Schlüssel.</small></span></label>
+          <span><b>Google Gemini</b><small>mit Schlüssel</small></span></label>
       </fieldset>
 
-      <fieldset>
-        <legend>2. Schlüssel für Gemini</legend>
+      <fieldset data-step="key" hidden>
+        <legend>Dein Schlüssel für Gemini</legend>
         <input id="welcome-key" type="password" autocomplete="off" placeholder="AIza…" aria-label="Schlüssel für Gemini">
-        <p class="muted">Kostenlos auf <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Bei Cloudflare kannst du das Feld leer lassen. Dann gibt es aber keinen Ersatz, wenn Cloudflare nicht funktioniert.</p>
+        <p class="muted">Kostenlos auf <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
       </fieldset>
 
-      <fieldset>
-        <legend>3. Welche Stimme möchtest du hören?</legend>
+      <fieldset data-step="voice" hidden>
+        <legend>Welche Stimme möchtest du?</legend>
         <label class="choice"><input type="radio" name="voice" value="piper" checked>
-          <span><b>Schöne Stimmen</b><small>Einmal etwa 160 MB laden, am besten mit WLAN.</small></span></label>
+          <span><b>Schöne Stimme</b><small>lädt etwa 160 MB (WLAN)</small></span></label>
         <label class="choice"><input type="radio" name="voice" value="device">
-          <span><b>Stimme vom Handy</b><small>Du musst nichts laden.</small></span></label>
+          <span><b>Stimme vom Handy</b><small>lädt nichts</small></span></label>
       </fieldset>
 
       <p id="welcome-status" class="muted" aria-live="polite"></p>
-      <button class="button">Los geht's</button>
+      <div class="steps">
+        <button id="welcome-back" type="button">Zurück</button>
+        <button id="welcome-next" class="button">Weiter</button>
+      </div>
     </form>
   </main>
 

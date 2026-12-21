@@ -7,7 +7,7 @@ Proof of concept: plain HTML and JavaScript and one small Vercel function, no bu
 ## Use it
 
 1. Open the deployed site on your phone and enter the app password.
-2. On the first visit, choose the AI, enter a Gemini key if you want one, and pick the voice.
+2. On the first visit, answer the short questions: which AI, your key if you chose Gemini, and which voice.
 3. Add it to the home screen (iOS: Share → *Add to Home Screen*; Android: menu → *Install app*).
 4. Tap ⚙ and paste a free Gemini API key from <https://aistudio.google.com/apikey>.
 5. Open a lesson, choose a dialogue and a role, then hold the microphone while you speak and let go to send.

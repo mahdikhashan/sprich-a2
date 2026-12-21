@@ -120,4 +120,7 @@ legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
 .choice:has(input:checked) { border-color: var(--accent); background: var(--me); }
 .choice input[type=radio] { width: auto; flex: none; padding: 0; margin: 0; accent-color: var(--accent); }
 .choice small { display: block; color: var(--muted); }
-#welcome .button { width: 100%; margin-top: 1rem; }
+#welcome { display: flex; flex-direction: column; justify-content: center; }
+legend { font-size: 1.2rem; }
+.steps { display: flex; gap: .6rem; margin-top: 1rem; }
+.steps .button { flex: 1; }

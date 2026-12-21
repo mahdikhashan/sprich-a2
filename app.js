@@ -506,33 +506,59 @@ $('voices').onclick = loadVoices;
 
 // ---------- first visit ----------
 
+// One question per page. The key is only asked for when Gemini is chosen.
+let step = 'ai';
+
+const steps = () => (new FormData($('welcome-form')).get('provider') === 'gemini' ? ['ai', 'key', 'voice'] : ['ai', 'voice']);
+
+function showStep(name) {
+  step = name;
+  document.querySelectorAll('[data-step]').forEach((part) => (part.hidden = part.dataset.step !== name));
+  $('welcome-back').hidden = name === 'ai';
+  $('welcome-next').textContent = name === 'voice' ? "Los geht's" : 'Weiter';
+  $('welcome-status').textContent = '';
+}
+
 function welcome() {
   $('welcome-key').value = settings.key;
   show('welcome');
+  showStep('ai');
 }
 
-$('welcome-form').onsubmit = async (event) => {
-  event.preventDefault();
-  const form = new FormData($('welcome-form'));
-  const key = $('welcome-key').value.trim();
-  if (form.get('provider') === 'gemini' && !key) {
-    $('welcome-status').textContent = 'Für Gemini brauchst du einen Schlüssel. Bitte gib ihn oben ein.';
-    return;
-  }
-  localStorage.setItem('provider', form.get('provider'));
-  localStorage.setItem('key', key);
-  localStorage.setItem('voice', form.get('voice'));
-
-  const button = $('welcome-form').querySelector('button');
-  if (form.get('voice') === 'piper' && !(await voicesReady()) && button.textContent !== 'Schon anfangen') {
-    // The learner may wait here, or start while the download goes on.
-    button.textContent = 'Schon anfangen';
-    const done = await loadVoices();
-    if (!done || localStorage.getItem('onboarded')) return;
-  }
+function finishWelcome() {
   localStorage.setItem('onboarded', 'yes');
   show('home');
   offerVoices();
+}
+
+$('welcome-back').onclick = () => showStep(steps()[steps().indexOf(step) - 1]);
+
+let downloading = false;
+$('welcome-form').onsubmit = async (event) => {
+  event.preventDefault();
+  if (downloading) return finishWelcome(); // the download goes on in the background
+
+  if (step === 'key' && !$('welcome-key').value.trim()) {
+    $('welcome-status').textContent = 'Bitte gib deinen Schlüssel ein.';
+    return;
+  }
+  if (step !== 'voice') return showStep(steps()[steps().indexOf(step) + 1]);
+
+  const form = new FormData($('welcome-form'));
+  localStorage.setItem('provider', form.get('provider'));
+  if (form.get('provider') === 'gemini') localStorage.setItem('key', $('welcome-key').value.trim());
+  localStorage.setItem('voice', form.get('voice'));
+  if (form.get('voice') === 'device' || (await voicesReady())) return finishWelcome();
+
+  downloading = true;
+  $('welcome-back').hidden = true;
+  $('welcome-next').textContent = 'Schon anfangen';
+  const done = await loadVoices();
+  downloading = false;
+  if (localStorage.getItem('onboarded')) return;
+  if (done) return finishWelcome();
+  $('welcome-back').hidden = false;
+  $('welcome-next').textContent = 'Noch einmal';
 };
 
 // ---------- settings ----------
