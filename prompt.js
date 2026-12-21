@@ -1,18 +1,27 @@
 // Everything the model is told about the role play lives here.
 
-// Short theme labels per lesson (A2), written for this app.
-export const THEMES = {
-  1: 'Kennenlernen, Deutsch lernen', 2: 'Kleidung und Aussehen', 3: 'Familie und Freunde',
-  4: 'Wohnen', 5: 'Essen und Einkaufen', 6: 'Stadt, Kunst und Gefühle',
-  7: 'Schule und Beruf', 8: 'Körper und Gesundheit', 9: 'Medien und Feste',
-  10: 'Einkaufen, Komplimente, Geschenke', 11: 'Geld und Werte', 12: 'Urlaub und Reisen',
+// Per lesson: title as in the course's table of contents, an icon, the grammar focus.
+export const LESSONS = {
+  1: { title: 'Deutsch global', icon: '🌍', grammar: 'Perfekt mit trennbaren Verben, Dativpronomen, weil, seit' },
+  2: { title: 'Gut aussehen', icon: '👗', grammar: 'dieser/welcher, Komparativ und Superlativ' },
+  3: { title: 'Familie und Freunde', icon: '👨‍👩‍👧', grammar: 'Präteritum, sollte, reziproke Verben' },
+  4: { title: 'Die Ferienwohnung', icon: '🏠', grammar: 'Wechselpräpositionen, legen/liegen, stellen/stehen' },
+  5: { title: 'Guten Appetit', icon: '🍽️', grammar: 'hätte/könnte, einer/welche' },
+  6: { title: 'Trends & mehr', icon: '🎨', grammar: 'reflexive Verben, Verben mit Präposition, während' },
+  7: { title: 'Schule und Beruf', icon: '🎓', grammar: 'Modalverben im Präteritum, deshalb, wenn, dass' },
+  8: { title: 'Glück und Gesundheit', icon: '🍀', grammar: 'wäre, von … bis, genauso … wie, als' },
+  9: { title: 'Freie Zeit', icon: '📺', grammar: 'dann, Verben mit Dativ und Akkusativ' },
+  10: { title: 'So macht es Spaß!', icon: '🎁', grammar: 'lassen, Genitiv, Adjektivendungen' },
+  11: { title: 'Welt im Wandel', icon: '💶', grammar: 'Passiv Präsens, indirekte Fragen' },
+  12: { title: 'Ab in den Urlaub', icon: '🧳', grammar: 'Präpositionaladverbien, Wegbeschreibung' },
 };
 
 export function systemPrompt(conversation, userRole) {
   const others = [...new Set(conversation.turns.map((t) => t.s))].filter((s) => s !== userRole);
   const script = conversation.turns.map((t) => `${t.s}: ${t.t}`).join('\n');
   return `Du bist Gesprächspartner in einem Rollenspiel für Deutschlernende auf Niveau A2.
-Thema der Lektion: ${THEMES[conversation.lesson] ?? 'Alltag'}.
+Thema der Lektion: ${LESSONS[conversation.lesson]?.title ?? 'Alltag'}.
+Grammatik der Lektion (ab und zu natürlich benutzen): ${LESSONS[conversation.lesson]?.grammar ?? 'A2'}.
 Der Lerner spielt "${userRole}". Du spielst: ${others.join(', ')}.
 
 Originaldialog aus dem Kurs:

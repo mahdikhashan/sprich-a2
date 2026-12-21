@@ -1,4 +1,4 @@
-import { systemPrompt, SCHEMA, THEMES } from './prompt.js';
+import { systemPrompt, SCHEMA, LESSONS } from './prompt.js';
 import { castVoices } from './voices.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
 
@@ -11,7 +11,10 @@ const el = (tag, props = {}, ...children) => {
 
 const settings = {
   get key() { return localStorage.getItem('key') ?? ''; },
-  get model() { return localStorage.getItem('model') ?? 'gemini-3.5-flash-lite'; },
+  get model() {
+    const saved = localStorage.getItem('model');
+    return saved && saved !== 'gemini-flash-latest' ? saved : 'gemini-3.5-flash-lite';
+  },
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
   get showText() { return localStorage.getItem('showText') !== 'no'; },
 };
@@ -56,6 +59,12 @@ $('back').onclick = () => history.back();
 
 const rolesOf = (c) => [...new Set(c.turns.map((t) => t.s))];
 
+// Items appear one after the other.
+function stagger(node, i) {
+  node.style.setProperty('--i', Math.min(i, 12));
+  return node;
+}
+
 function dialogueButton(c, prefix = '') {
   return el('button', { className: 'item', onclick: () => openSetup(c) },
     `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
@@ -64,19 +73,20 @@ function dialogueButton(c, prefix = '') {
 
 function renderGrid() {
   const lessons = [...new Set(conversations.map((c) => c.lesson))].sort((a, b) => a - b);
-  $('grid').replaceChildren(...lessons.map((lesson) => {
+  $('grid').replaceChildren(...lessons.map((lesson, i) => {
     const count = conversations.filter((c) => c.lesson === lesson).length;
-    return el('button', { className: 'tile', onclick: () => openLesson(lesson) },
+    return stagger(el('button', { className: 'tile', onclick: () => openLesson(lesson) },
+      el('span', { className: 'emoji', textContent: LESSONS[lesson]?.icon ?? '💬', ariaHidden: 'true' }),
       el('strong', { textContent: lesson }),
-      el('span', { textContent: THEMES[lesson] ?? 'Lektion' }),
-      el('small', { textContent: count === 1 ? '1 Dialog' : `${count} Dialoge` }));
+      el('span', { textContent: LESSONS[lesson]?.title ?? 'Lektion' }),
+      el('small', { textContent: count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
   }));
 }
 
 function openLesson(lesson) {
   currentLesson = lesson;
-  $('theme').textContent = THEMES[lesson] ?? '';
-  $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c) => dialogueButton(c)));
+  $('theme').textContent = LESSONS[lesson] ? `${LESSONS[lesson].icon} ${LESSONS[lesson].title}` : '';
+  $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c, i) => stagger(dialogueButton(c), i)));
   $('lesson').scrollTop = 0;
   go('lesson');
 }
@@ -105,6 +115,12 @@ function startChat(conversation, role) {
   unlockSpeech();
   session = { conversation, role, history: [], userTurns: 0, busy: false };
   $('messages').replaceChildren();
+  $('lines').replaceChildren(...conversation.turns.map((turn) =>
+    el('li', { className: turn.s === role ? 'me' : '' },
+      el('b', { textContent: `${turn.s}: ` }),
+      el('span', { textContent: turn.t, onclick: (event) => event.target.classList.toggle('shown') }))));
+  $('lines').scrollTop = 0;
+  markNextLine();
   applyTextVisibility();
 
   // If others speak first in the original, open with those lines (no API call needed).
@@ -121,6 +137,14 @@ function startChat(conversation, role) {
     { role: 'user', parts: [{ text: '(Start)' }] },
     { role: 'model', parts: [{ text: JSON.stringify({ heard: '', speaker: opening.at(-1).s, reply: opening.map((t) => t.t).join(' '), correction: '' }) }] },
   );
+}
+
+// Highlights the line of the original that the learner would say next.
+function markNextLine() {
+  const mine = [...$('lines').querySelectorAll('li.me')];
+  mine.forEach((line, i) => line.classList.toggle('next', i === session.userTurns));
+  const next = mine[session.userTurns];
+  if (next) $('lines').scrollTop = next.offsetTop - $('lines').offsetTop - 40;
 }
 
 function say(...turns) {
@@ -160,6 +184,9 @@ async function send(recording) {
   setStatus('Einen Moment …');
   const attempt = addMessage(current.role, '… wird erkannt', { mine: true });
   const words = attempt.querySelector('span');
+  const typing = el('div', { className: 'msg typing', ariaLabel: 'Antwort kommt' }, el('i'), el('i'), el('i'));
+  $('messages').append(typing);
+  $('messages').scrollTop = $('messages').scrollHeight;
   try {
     const userEntry = { role: 'user', parts: [recording] };
     const answer = await ask([...current.history, userEntry], systemPrompt(current.conversation, current.role));
@@ -169,7 +196,9 @@ async function send(recording) {
     if (heard) {
       if (correction) attempt.append(el('span', { className: 'tip', textContent: `✏️ ${correction}` }));
       current.userTurns++;
+      markNextLine();
     }
+    typing.remove();
     addMessage(answer.speaker, answer.reply);
     setStatus('');
     say({ s: answer.speaker, t: answer.reply });
@@ -183,29 +212,42 @@ async function send(recording) {
     words.textContent = '(nicht gesendet)';
     setStatus(error.message);
   } finally {
+    typing.remove();
     if (session === current) setBusy(false);
   }
 }
 
+// Each model has its own free quota, so when one is used up or overloaded
+// the next one is tried. The model chosen in the settings goes first.
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+
 async function ask(contents, instruction) {
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.model}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: instruction }] },
-      contents,
-      generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
-    }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: instruction }] },
+    contents,
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
   });
-  if (!response.ok) {
+  let failure;
+  for (const model of new Set([settings.model, ...MODELS])) {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
+      body,
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('');
+      if (!text) throw new Error('Keine Antwort bekommen. Bitte noch einmal.');
+      return JSON.parse(text);
+    }
     const { error } = await response.json().catch(() => ({}));
-    if (response.status === 429) throw new Error('Gratis-Limit erreicht. Warte kurz oder wähle ein anderes Modell.');
-    throw new Error(`Gemini-Fehler ${response.status}: ${error?.message ?? ''}`);
+    failure = { status: response.status, message: error?.message ?? '' };
+    // A wrong key or a bad request fails the same way everywhere.
+    if (![404, 429, 500, 502, 503, 504].includes(failure.status)) break;
   }
-  const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('');
-  if (!text) throw new Error('Keine Antwort bekommen. Bitte noch einmal.');
-  return JSON.parse(text);
+  if (failure.status === 429) throw new Error('Gratis-Limit bei allen Modellen erreicht. Versuch es später noch einmal.');
+  if (failure.status >= 500) throw new Error('Gemini ist gerade überlastet. Bitte gleich noch einmal.');
+  throw new Error(`Gemini-Fehler ${failure.status}: ${failure.message}`);
 }
 
 function needKey() {
@@ -298,7 +340,7 @@ $('restart').onclick = () => {
 };
 
 function applyTextVisibility() {
-  $('messages').classList.toggle('hide-text', !settings.showText);
+  $('chat').classList.toggle('hide-text', !settings.showText);
   $('toggle-text').textContent = settings.showText ? 'Text verbergen' : 'Text zeigen';
 }
 

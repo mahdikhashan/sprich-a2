@@ -71,7 +71,7 @@ export function releaseSound() {
   tone.stop(now + 0.2);
 }
 
-const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+const TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts']; // separate quotas
 const cache = new Map(); // replaying a line must not cost another request
 let player, source, turn = 0;
 
@@ -113,17 +113,21 @@ async function synthesize(text, voice, rate, key) {
   const style = rate < 0.85 ? 'warm and friendly, slow and very clear' : 'warm, friendly and natural, clear';
   const id = `${voice}|${style}|${text}`;
   if (cache.has(id)) return cache.get(id);
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      model: TTS_MODEL,
-      input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style }] }] }],
-      response_format: { type: 'audio' },
-      generation_config: { speech_config: [{ voice }] },
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
+  let response;
+  for (const model of TTS_MODELS) {
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        model,
+        input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style }] }] }],
+        response_format: { type: 'audio' },
+        generation_config: { speech_config: [{ voice }] },
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (![404, 429, 500, 503].includes(response.status)) break;
+  }
   if (!response.ok) throw new Error(`TTS ${response.status}`);
   const { steps = [] } = await response.json();
   const audio = steps.filter((s) => s.type === 'model_output')
