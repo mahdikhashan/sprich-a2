@@ -59,7 +59,7 @@ Speech recognition and replies then need no key in the app. The natural voice st
 
 ## Usage display
 
-The home page and ⚙ show today's usage, counted on this device only. Cloudflare's remaining share is estimated from its published rates; Gemini does not report what is left, so its requests are counted and a model is marked when it hits its limit.
+⚙ shows today's usage, counted on this device only. Cloudflare's remaining share is estimated from its published rates; Gemini does not report what is left, so its requests are counted and a model is marked when it hits its limit.
 
 ## Your data
 

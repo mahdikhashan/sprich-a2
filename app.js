@@ -421,7 +421,6 @@ function renderUsage() {
   const cloudflare = usage('cloudflare');
   const gemini = usage('gemini');
   const left = cloudflareLeft();
-  $('usage-summary').textContent = `Heute: Cloudflare etwa ${left} % frei · Gemini ${gemini.requests}-mal benutzt`;
   $('cf-bar').value = left;
   $('cf-usage').textContent = cloudflare.limited
     ? 'Für heute ist nichts mehr frei. Um 00:00 Uhr (UTC) geht es wieder.'
@@ -442,7 +441,6 @@ function openSettings() {
   $('settings').showModal();
 }
 $('open-settings').onclick = openSettings;
-$('usage-summary').onclick = openSettings;
 $('settings').addEventListener('close', () => {
   localStorage.setItem('key', $('key').value.trim());
   localStorage.setItem('provider', $('provider').value);
