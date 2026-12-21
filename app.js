@@ -1,5 +1,5 @@
 import { systemPrompt, SCHEMA, LESSONS } from './prompt.js';
-import { usage, countRequest, cloudflareLeft, CLOUDFLARE_DAILY } from './usage.js';
+import { usage, countRequest, cloudflareLeft } from './usage.js';
 import { voicesReady, downloadVoices } from './piper.js';
 import { castVoices } from './voices.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
@@ -24,12 +24,6 @@ function icon(name) {
 }
 
 const settings = {
-  get provider() { return localStorage.getItem('provider') ?? 'cloudflare'; },
-  get key() { return localStorage.getItem('key') ?? ''; },
-  get model() {
-    const saved = localStorage.getItem('model');
-    return saved && saved !== 'gemini-flash-latest' ? saved : 'gemini-3.5-flash-lite';
-  },
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
   get voice() { return localStorage.getItem('voice') ?? 'piper'; },
   get wholeDialogue() { return localStorage.getItem('wholeDialogue') === 'yes'; },
@@ -151,8 +145,8 @@ function startChat(conversation, role) {
   setStatus('Jetzt bist du dran. Halte das Mikrofon gedrückt und sprich.');
   say(...opening);
   session.history.push(
-    { role: 'user', parts: [{ text: '(Start)' }] },
-    { role: 'model', parts: [{ text: JSON.stringify({ heard: '', speaker: opening.at(-1).s, reply: opening.map((t) => t.t).join(' '), correction: '' }) }] },
+    { role: 'user', content: '(Start)' },
+    { role: 'assistant', content: JSON.stringify({ heard: '', speaker: opening.at(-1).s, reply: opening.map((t) => t.t).join(' '), correction: '' }) },
   );
 }
 
@@ -231,7 +225,7 @@ function setBusy(busy) {
 }
 
 // Every recording gets its own bubble at once, which then shows what was understood.
-async function send(recording) {
+async function send(audio) {
   const current = session;
   setBusy(true);
   setStatus('Bitte warte kurz …');
@@ -242,9 +236,8 @@ async function send(recording) {
   // Keep the gray lines in view while waiting.
   ($('upcoming').firstElementChild ?? typing).scrollIntoView({ block: 'nearest' });
   try {
-    const userEntry = { role: 'user', parts: [recording] };
     const fallbackSpeaker = rolesOf(current.conversation).find((r) => r !== current.role);
-    const answer = await converse([...current.history, userEntry], systemPrompt(current.conversation, current.role), fallbackSpeaker);
+    const answer = await ask(audio, current.history, systemPrompt(current.conversation, current.role), fallbackSpeaker);
     if (session !== current) return; // user left the chat meanwhile
     const { heard, correction } = answer;
     words.textContent = heard || '(nicht verstanden, bitte noch einmal)';
@@ -258,8 +251,8 @@ async function send(recording) {
     say({ s: answer.speaker, t: answer.reply });
     // Keep the transcript in the history, not the audio, to stay small.
     current.history.push(
-      { role: 'user', parts: [{ text: heard || '(unverständlich)' }] },
-      { role: 'model', parts: [{ text: JSON.stringify(answer) }] },
+      { role: 'user', content: heard || '(unverständlich)' },
+      { role: 'assistant', content: JSON.stringify(answer) },
     );
   } catch (error) {
     if (session !== current) return;
@@ -275,90 +268,21 @@ async function send(recording) {
   }
 }
 
-// Each model has its own free quota, so when one is used up or overloaded
-// the next one is tried. The model chosen in the settings goes first.
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
-
-// The chosen provider goes first; the other one is the backup.
-async function converse(contents, instruction, speaker) {
-  const cloudflare = () => askCloudflare(contents, instruction, speaker);
-  const gemini = () => ask(contents, instruction);
-  const [first, second] = settings.provider === 'gemini' ? [gemini, cloudflare] : [cloudflare, gemini];
-  try {
-    if (first === gemini && !settings.key) throw new Error('Bitte gib in den Einstellungen deinen Schlüssel für Gemini ein.');
-    return await first();
-  } catch (error) {
-    if (second === gemini && !settings.key) throw error;
-    try {
-      return await second();
-    } catch {
-      throw error; // report the problem of the provider the user chose
-    }
-  }
-}
-
 // Cloudflare runs behind the app's own function (api/chat.js).
-async function askCloudflare(contents, instruction, speaker) {
-  const schema = {
-    type: 'object',
-    properties: Object.fromEntries(Object.keys(SCHEMA.properties).map((k) => [k, { type: 'string' }])),
-    required: SCHEMA.required,
-  };
-  const messages = contents.slice(0, -1).map((c) => ({
-    role: c.role === 'model' ? 'assistant' : 'user',
-    content: c.parts[0].text,
-  }));
+async function ask(audio, history, instruction, speaker) {
   const response = await fetch('api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-app-password': encodeURIComponent(localStorage.getItem('password') ?? '') },
-    body: JSON.stringify({ system: instruction, messages, audio: contents.at(-1).parts[0].inlineData.data, speaker, schema }),
+    body: JSON.stringify({ system: instruction, messages: history, audio, speaker, schema: SCHEMA }),
   });
   if (response.status === 429) {
-    countRequest('cloudflare', { limited: true });
-    throw new Error('Bei Cloudflare ist für heute nichts mehr frei.');
+    countRequest({ limited: true });
+    throw new Error('Für heute ist nichts mehr frei. Bitte versuch es morgen wieder.');
   }
-  if (!response.ok) throw new Error('Cloudflare funktioniert gerade nicht. Vielleicht ist es noch nicht eingerichtet.');
+  if (!response.ok) throw new Error('Die KI funktioniert gerade nicht. Bitte versuch es gleich noch einmal.');
   const { neurons, ...answer } = await response.json();
-  countRequest('cloudflare', { neurons });
+  countRequest({ neurons });
   return answer;
-}
-
-async function ask(contents, instruction) {
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: instruction }] },
-    contents,
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
-  });
-  let failure;
-  for (const model of new Set([settings.model, ...MODELS])) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
-      body,
-    });
-    if (response.ok) {
-      countRequest('gemini', { model });
-      const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('');
-      if (!text) throw new Error('Es ist keine Antwort gekommen. Bitte versuch es noch einmal.');
-      return JSON.parse(text);
-    }
-    const { error } = await response.json().catch(() => ({}));
-    failure = { status: response.status, message: error?.message ?? '' };
-    if (failure.status === 429) countRequest('gemini', { model, limited: true });
-    // A wrong key or a bad request fails the same way everywhere.
-    if (![404, 429, 500, 502, 503, 504].includes(failure.status)) break;
-  }
-  if (failure.status === 429) throw new Error('Im Moment ist bei allen Modellen nichts mehr frei. Bitte versuch es später noch einmal.');
-  if (failure.status >= 500) throw new Error('Gemini hat gerade zu viel zu tun. Bitte versuch es gleich noch einmal.');
-  throw new Error(`Bei Gemini gibt es ein Problem (Fehler ${failure.status}). Bitte prüf deinen Schlüssel.`);
-}
-
-// Only Gemini needs a key in the app; Cloudflare's token stays in Vercel.
-function needKey() {
-  if (settings.provider === 'cloudflare' || settings.key) return false;
-  openSettings();
-  return true;
 }
 
 // Push to talk: hold the microphone while speaking, let go to send.
@@ -366,7 +290,7 @@ let press = null; // { since } while the button is held down
 let starting = false; // the browser is still opening the microphone
 
 async function holdStart() {
-  if (press || starting || session.busy || $('mic').disabled || needKey()) return;
+  if (press || starting || session.busy || $('mic').disabled) return;
   const mine = (press = { since: Date.now() });
   unlockSpeech();
   stopSpeaking();
@@ -406,7 +330,7 @@ async function holdEnd() {
   $('mic').classList.add('sent');
   try {
     const data = await stopRecording();
-    await send({ inlineData: { mimeType: 'audio/wav', data } });
+    await send(data);
   } catch {
     setStatus('Die Aufnahme hat nicht funktioniert. Bitte versuch es noch einmal.');
   }
@@ -459,16 +383,12 @@ $('toggle-text').onclick = () => {
 // ---------- usage ----------
 
 function renderUsage() {
-  const cloudflare = usage('cloudflare');
-  const gemini = usage('gemini');
+  const today = usage();
   const left = cloudflareLeft();
   $('cf-bar').value = left;
-  $('cf-usage').textContent = cloudflare.limited
+  $('cf-usage').textContent = today.limited
     ? 'Für heute ist nichts mehr frei. Um 00:00 Uhr (UTC) geht es wieder.'
-    : `Noch etwa ${left} % frei. Verbraucht: ungefähr ${Math.round(cloudflare.neurons)} von ${CLOUDFLARE_DAILY} Einheiten. Antworten heute: ${cloudflare.requests}. Um 00:00 Uhr (UTC) beginnt alles neu.`;
-  const models = Object.entries(gemini.models).map(([model, m]) =>
-    el('li', { textContent: `${model}: ${m.requests}-mal benutzt${m.limited ? ' (nichts mehr frei)' : ''}` }));
-  $('gemini-usage').replaceChildren(...(models.length ? models : [el('li', { textContent: 'Heute noch nicht benutzt.' })]));
+    : `Noch etwa ${left} % frei. Antworten heute: ${today.requests}. Um 00:00 Uhr (UTC) beginnt alles neu.`;
 }
 
 // ---------- voices ----------
@@ -505,24 +425,10 @@ function loadVoices() {
 $('voices').onclick = loadVoices;
 
 // ---------- first visit ----------
-
-// One question per page. The key is only asked for when Gemini is chosen.
-let step = 'ai';
-
-const steps = () => (new FormData($('welcome-form')).get('provider') === 'gemini' ? ['ai', 'key', 'voice'] : ['ai', 'voice']);
-
-function showStep(name) {
-  step = name;
-  document.querySelectorAll('[data-step]').forEach((part) => (part.hidden = part.dataset.step !== name));
-  $('welcome-back').hidden = name === 'ai';
-  $('welcome-next').textContent = name === 'voice' ? "Los geht's" : 'Weiter';
-  $('welcome-status').textContent = '';
-}
+// Only one thing to choose: the voice.
 
 function welcome() {
-  $('welcome-key').value = settings.key;
   show('welcome');
-  showStep('ai');
 }
 
 function finishWelcome() {
@@ -531,42 +437,27 @@ function finishWelcome() {
   offerVoices();
 }
 
-$('welcome-back').onclick = () => showStep(steps()[steps().indexOf(step) - 1]);
-
 let downloading = false;
 $('welcome-form').onsubmit = async (event) => {
   event.preventDefault();
   if (downloading) return finishWelcome(); // the download goes on in the background
 
-  if (step === 'key' && !$('welcome-key').value.trim()) {
-    $('welcome-status').textContent = 'Bitte gib deinen Schlüssel ein.';
-    return;
-  }
-  if (step !== 'voice') return showStep(steps()[steps().indexOf(step) + 1]);
-
-  const form = new FormData($('welcome-form'));
-  localStorage.setItem('provider', form.get('provider'));
-  if (form.get('provider') === 'gemini') localStorage.setItem('key', $('welcome-key').value.trim());
-  localStorage.setItem('voice', form.get('voice'));
-  if (form.get('voice') === 'device' || (await voicesReady())) return finishWelcome();
+  const voice = new FormData($('welcome-form')).get('voice');
+  localStorage.setItem('voice', voice);
+  if (voice === 'device' || (await voicesReady())) return finishWelcome();
 
   downloading = true;
-  $('welcome-back').hidden = true;
   $('welcome-next').textContent = 'Schon anfangen';
   const done = await loadVoices();
   downloading = false;
   if (localStorage.getItem('onboarded')) return;
   if (done) return finishWelcome();
-  $('welcome-back').hidden = false;
   $('welcome-next').textContent = 'Noch einmal';
 };
 
 // ---------- settings ----------
 
 function openSettings() {
-  $('key').value = settings.key;
-  $('provider').value = settings.provider;
-  $('model').value = settings.model;
   $('voice').value = settings.voice;
   $('rate').value = settings.rate;
   renderUsage();
@@ -574,12 +465,9 @@ function openSettings() {
 }
 $('open-settings').onclick = openSettings;
 $('settings').addEventListener('close', () => {
-  localStorage.setItem('key', $('key').value.trim());
-  localStorage.setItem('provider', $('provider').value);
-  localStorage.setItem('model', $('model').value);
   localStorage.setItem('voice', $('voice').value);
-  offerVoices();
   localStorage.setItem('rate', $('rate').value);
+  offerVoices();
 });
 
 // ---------- data ----------
@@ -623,6 +511,8 @@ $('unlock').onsubmit = (event) => {
 };
 
 $('search').oninput = search;
+// Left over from earlier versions that could also use Gemini.
+for (const name of ['key', 'provider', 'model', 'usage-gemini']) localStorage.removeItem(name);
 offerVoices();
 history.replaceState('home', '');
 load();

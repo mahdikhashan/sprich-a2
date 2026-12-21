@@ -122,5 +122,3 @@ legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
 .choice small { display: block; color: var(--muted); }
 #welcome { display: flex; flex-direction: column; justify-content: center; }
 legend { font-size: 1.2rem; }
-.steps { display: flex; gap: .6rem; margin-top: 1rem; }
-.steps .button { flex: 1; }

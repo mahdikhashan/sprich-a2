@@ -44,12 +44,12 @@ Wenn in der Aufnahme nichts zu verstehen ist, lass "heard" leer und bitte in dei
 }
 
 export const SCHEMA = {
-  type: 'OBJECT',
+  type: 'object',
   properties: {
-    heard: { type: 'STRING' },
-    speaker: { type: 'STRING' },
-    reply: { type: 'STRING' },
-    correction: { type: 'STRING' },
+    heard: { type: 'string' },
+    speaker: { type: 'string' },
+    reply: { type: 'string' },
+    correction: { type: 'string' },
   },
   required: ['heard', 'speaker', 'reply', 'correction'],
 };

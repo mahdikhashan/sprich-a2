@@ -1,22 +1,21 @@
 # Sprich A2
 
-A small PWA for practising German A2 dialogues by voice. Pick a conversation, pick your role, and Gemini plays everyone else, staying close to the original script and then carrying it on for a few turns.
+A small PWA for practising German A2 dialogues by voice. Pick a conversation, pick your role, and the AI (Cloudflare Workers AI) plays everyone else, staying close to the original script and then carrying it on for a few turns.
 
 Proof of concept: plain HTML and JavaScript and one small Vercel function, no build step.
 
 ## Use it
 
 1. Open the deployed site on your phone and enter the app password.
-2. On the first visit, answer the short questions: which AI, your key if you chose Gemini, and which voice.
+2. On the first visit, pick the voice.
 3. Add it to the home screen (iOS: Share → *Add to Home Screen*; Android: menu → *Install app*).
-4. Tap ⚙ and paste a free Gemini API key from <https://aistudio.google.com/apikey>.
-5. Open a lesson, choose a dialogue and a role, then hold the microphone while you speak and let go to send.
+4. Open a lesson, choose a dialogue and a role, then hold the microphone while you speak and let go to send.
 
 Characters speak with German [Piper](https://github.com/rhasspy/piper) voices that run on your phone: Thorsten (male) and Kerstin (female), chosen per character in `voices.js`. Tap **Schöne Stimmen laden** once (about 160 MB). Until then the phone's own German voice speaks.
 
 Every recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
 
-The next line of the original dialogue for each side appears in the chat in gray, with the first one popped up. If a model is over its free limit or overloaded, the app tries the next one.
+The next line of the original dialogue for each side appears in the chat in gray, with the first one popped up.
 
 While another character is speaking, the microphone shows a sound wave and does not record.
 
@@ -48,7 +47,7 @@ Do not use Vercel's Git import: it would deploy without the dialogues, and only 
 
 ### Cloudflare Workers AI
 
-The app uses it first and falls back to Gemini. Create a token in the Cloudflare dashboard under Workers AI → *Use REST API*, copy your account ID there too, add both to Vercel, then deploy again:
+The AI runs here. Create a token in the Cloudflare dashboard under Workers AI → *Use REST API*, copy your account ID there too, add both to Vercel, then deploy again:
 
 ```bash
 npx vercel env add CF_ACCOUNT_ID production
@@ -62,13 +61,13 @@ Speech recognition and replies then need no key in the app.
 
 ## Usage display
 
-⚙ shows today's usage, counted on this device only. Cloudflare's remaining share is estimated from its published rates; Gemini does not report what is left, so its requests are counted and a model is marked when it hits its limit.
+⚙ shows roughly how much of Cloudflare's free daily allowance is left, counted on this device only and estimated from the published rates.
 
 ## Your data
 
 - **No course material is in this repository.** The transcripts are copyrighted by their publisher. They are for your own practice, so keep the password to yourself.
-- The password and API key are stored in your browser. The key is sent only to Google.
-- Your recordings and the selected dialogue go to Cloudflare or to Google's Gemini API. On the free tier Google may use them to improve its products.
+- The password is stored in your browser.
+- Your recordings and the selected dialogue go to Cloudflare.
 
 ## Run locally
 

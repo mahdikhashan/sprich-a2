@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'">
   <meta name="theme-color" content="#1f6f5b">
   <title>Sprich A2</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -33,33 +33,15 @@
 
   <main id="welcome" hidden>
     <form id="welcome-form">
-      <fieldset data-step="ai">
-        <legend>Welche KI soll antworten?</legend>
-        <label class="choice"><input type="radio" name="provider" value="cloudflare" checked>
-          <span><b>Cloudflare</b><small>ohne Schlüssel</small></span></label>
-        <label class="choice"><input type="radio" name="provider" value="gemini">
-          <span><b>Google Gemini</b><small>mit Schlüssel</small></span></label>
-      </fieldset>
-
-      <fieldset data-step="key" hidden>
-        <legend>Dein Schlüssel für Gemini</legend>
-        <input id="welcome-key" type="password" autocomplete="off" placeholder="AIza…" aria-label="Schlüssel für Gemini">
-        <p class="muted">Kostenlos auf <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
-      </fieldset>
-
-      <fieldset data-step="voice" hidden>
+      <fieldset>
         <legend>Welche Stimme möchtest du?</legend>
         <label class="choice"><input type="radio" name="voice" value="piper" checked>
           <span><b>Schöne Stimme</b><small>lädt etwa 160 MB (WLAN)</small></span></label>
         <label class="choice"><input type="radio" name="voice" value="device">
           <span><b>Stimme vom Handy</b><small>lädt nichts</small></span></label>
       </fieldset>
-
       <p id="welcome-status" class="muted" aria-live="polite"></p>
-      <div class="steps">
-        <button id="welcome-back" type="button">Zurück</button>
-        <button id="welcome-next" class="button">Weiter</button>
-      </div>
+      <button id="welcome-next" class="button">Los geht's</button>
     </form>
   </main>
 
@@ -92,24 +74,6 @@
   <dialog id="settings">
     <form method="dialog">
       <h2>Einstellungen</h2>
-      <label>Welche KI soll antworten?
-        <select id="provider">
-          <option value="cloudflare">Cloudflare Workers AI</option>
-          <option value="gemini">Google Gemini</option>
-        </select>
-      </label>
-      <label>Schlüssel für Gemini (nur nötig, wenn du Gemini benutzt)
-        <input id="key" type="password" autocomplete="off" placeholder="AIza…">
-      </label>
-      <p class="muted">Du bekommst den Schlüssel kostenlos auf <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Er wird nur auf diesem Gerät gespeichert. Wenn du kostenlos arbeitest, darf Google deine Aufnahmen benutzen, um seine Produkte zu verbessern.</p>
-      <label>Modell von Gemini
-        <select id="model">
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
-          <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-        </select>
-      </label>
       <label>Stimme
         <select id="voice">
           <option value="piper">Schöne Stimmen (etwa 160 MB laden)</option>
@@ -121,12 +85,9 @@
       </label>
       <section>
         <h2>Verbrauch heute</h2>
-        <p>Cloudflare</p>
-        <meter id="cf-bar" min="0" max="100" low="15" high="40" optimum="100" aria-label="So viel ist bei Cloudflare noch frei"></meter>
+        <meter id="cf-bar" min="0" max="100" low="15" high="40" optimum="100" aria-label="So viel ist heute noch frei"></meter>
         <p id="cf-usage" class="muted"></p>
-        <p>Google Gemini</p>
-        <ul id="gemini-usage" class="muted"></ul>
-        <p class="muted">Die Zahlen sind nur ungefähr, weil die App nur auf diesem Gerät zählt. Gemini sagt nicht, wie viel noch frei ist. Das siehst du hier: <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Grenzen bei AI Studio</a>.</p>
+        <p class="muted">Die Zahl ist nur ungefähr, weil die App nur auf diesem Gerät zählt.</p>
       </section>
       <button class="button">Speichern</button>
     </form>
