@@ -203,16 +203,15 @@ function openSetup(conversation) {
 
 function startChat(conversation, role) {
   unlockSpeech();
-  session = { conversation, role, history: [], userTurns: 0, busy: false };
+  session = { conversation, role, history: [], userTurns: 0, busy: false, pending: [] };
   $('messages').replaceChildren();
 
   // If others speak first in the original, open with those lines (no API call needed).
   const opening = openingLines(conversation.turns, role);
-  for (const turn of opening) addMessage(turn.s, turn.t);
   renderUpcoming();
   if (!opening.length) return setStatus('Du fängst an. Halte das Mikrofon gedrückt und sprich. Hilfe bekommst du mit „Tipp“.');
   setStatus('Jetzt bist du dran. Halte das Mikrofon gedrückt und sprich.');
-  say(...opening);
+  perform(opening);
   session.history.push(
     { role: 'user', content: '(Start)' },
     { role: 'assistant', content: JSON.stringify({ heard: '', speaker: opening.at(-1).s, reply: opening.map((t) => t.t).join(' '), correction: '' }) },
@@ -227,7 +226,7 @@ function renderUpcoming() {
   let from = turns.findIndex((t) => t.s === session.role && seen++ === session.userTurns);
   if (from === -1) from = turns.length;
 
-  const rest = turns.slice(from);
+  const rest = [...session.pending, ...turns.slice(from)];
   const ghosts = rest.map((turn, i) => {
     const mine = turn.s === session.role;
     const words = el('span', { textContent: turn.t });
@@ -255,18 +254,25 @@ function hush() {
   setSpeaking(false);
 }
 
-function say(...turns) {
+function say(turns, onLine = () => {}) {
   const cast = castVoices(rolesOf(session.conversation));
   const fallback = cast.get(rolesOf(session.conversation).find((r) => r !== session.role));
-  const waiting = `${turns[0].s} spricht. Bitte warte kurz.`;
+  const waitingFor = (turn) => `${turn.s} spricht. Bitte warte kurz.`;
+  let waiting = waitingFor(turns[0]);
   const current = $('status').textContent;
   const before = current.endsWith('Bitte warte kurz.') ? '' : current;
   const mine = ++speech;
+  let line = 0;
   holdCancel();
   setSpeaking(true);
   setStatus(waiting);
-  speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), {
+  return speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), {
     rate: settings.rate,
+    onSound: () => {
+      waiting = waitingFor(turns[line++]);
+      setStatus(waiting);
+      onLine();
+    },
   }).finally(() => {
     if (mine !== speech) return;
     setSpeaking(false);
@@ -274,10 +280,35 @@ function say(...turns) {
   });
 }
 
+// Lines of the others appear one by one, each when its voice starts. Until then
+// they stay among the gray lines.
+function reveal(owner) {
+  if (session !== owner || !owner.pending.length) return;
+  const turn = owner.pending.shift();
+  addMessage(turn.s, turn.t);
+  renderUpcoming();
+}
+
+// Whatever was not heard (sound interrupted or blocked) must still be shown.
+function revealAll(owner) {
+  while (session === owner && owner.pending.length) reveal(owner);
+}
+
+function perform(turns) {
+  const owner = session;
+  revealAll(owner);
+  owner.pending = [...turns];
+  renderUpcoming();
+  const mine = speech + 1;
+  say(turns, () => reveal(owner)).finally(() => {
+    if (mine === speech) revealAll(owner);
+  });
+}
+
 function addMessage(speaker, text, { mine = false } = {}) {
   const words = el('span', { textContent: text });
   const name = el('b', { textContent: speaker });
-  if (!mine) name.append(el('button', { ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }, icon('volume-2')));
+  if (!mine) name.append(el('button', { ariaLabel: 'Nochmal hören', onclick: () => { revealAll(session); say([{ s: speaker, t: text }]); } }, icon('volume-2')));
   const bubble = el('div', { className: mine ? 'msg me' : 'msg' }, name, words);
   $('messages').append(bubble);
   bubble.scrollIntoView({ block: 'nearest' });
@@ -312,12 +343,11 @@ async function send(audio) {
       if (!free) next = book.lines;
       current.userTurns++;
     }
-    for (const turn of next) addMessage(turn.s, turn.t);
     track(`${screenPath('chat')}/${heard ? 'antwort' : 'nicht-verstanden'}`);
     if (heard) renderUpcoming();
     // Two lines of the learner in a row: nothing to play in between.
     setStatus(next.length ? '' : 'Jetzt bist du noch einmal dran.');
-    if (next.length) say(...next);
+    if (next.length) perform(next);
     // Keep the transcript in the history, not the audio, to stay small.
     const said = next.map((t) => t.t).join(' ');
     current.history.push(
