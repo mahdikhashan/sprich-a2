@@ -25,8 +25,9 @@ function icon(name) {
   return svg;
 }
 
-// Left over from the button that hid part of the dialogue.
+// Left over from earlier versions.
 localStorage.removeItem('wholeDialogue');
+localStorage.removeItem('done'); // did not say which role was played
 
 const settings = {
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
@@ -79,7 +80,8 @@ window.onpopstate = (event) => {
   const screen = event.state ?? 'home';
   // A chat cannot be resumed with "forward", so show its role choice instead.
   show(screen === 'chat' ? 'setup' : screen);
-  if (screen === 'lesson') refreshRows();
+  if (screen === 'lesson') renderLesson();
+  if (screen === 'setup' || screen === 'chat') renderRoles();
   renderGrid();
 };
 
@@ -106,10 +108,24 @@ function nameDialogues() {
 }
 const favoriteId = (c) => ids.get(c);
 
-// Dialogues the learner has been through to the end.
-const done = () => new Set(JSON.parse(localStorage.getItem('done') ?? '[]'));
-function markDone(c) {
-  localStorage.setItem('done', JSON.stringify([...done().add(favoriteId(c))]));
+// Roles the learner has played to the end of their dialogue, on this device.
+const playedRoles = () => new Set(JSON.parse(localStorage.getItem('played') ?? '[]'));
+const playedId = (c, role) => `${favoriteId(c)}|${role}`;
+function markPlayed(c, role) {
+  localStorage.setItem('played', JSON.stringify([...playedRoles().add(playedId(c, role))]));
+}
+function progressOf(c, played = playedRoles()) {
+  const roles = rolesOf(c);
+  return { done: roles.filter((role) => played.has(playedId(c, role))).length, total: roles.length };
+}
+
+// A ring that fills with every role played; a check mark once all are.
+function progressRing(c) {
+  const { done, total } = progressOf(c);
+  const ring = el('span', { className: 'ring', role: 'img', ariaLabel: `${done} von ${total} Rollen geschafft` },
+    done === total ? icon('check') : el('small', { textContent: `${done}/${total}` }));
+  ring.style.setProperty('--part', `${(done / total) * 100}%`);
+  return ring;
 }
 const favorites = () => new Set(JSON.parse(localStorage.getItem('favorites') ?? '[]'));
 
@@ -131,10 +147,9 @@ function dialogueRow(c, prefix = '') {
     heart.setAttribute('aria-pressed', favorites().has(favoriteId(c)));
     renderFavorites();
   };
-  heart.dataset.id = favoriteId(c);
-  const finished = done().has(favoriteId(c));
-  return el('div', { className: finished ? 'row done' : 'row' },
-    el('span', { className: 'tick', ariaLabel: 'Geschafft', role: 'img' }, icon('check')),
+  const { done, total } = progressOf(c);
+  return el('div', { className: `row${done === total ? ' done' : done ? ' started' : ''}` },
+    progressRing(c),
     el('button', { className: 'item', onclick: () => openSetup(c) },
       `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
       el('small', { textContent: c.turns[0].t })),
@@ -146,15 +161,6 @@ $('chat-heart').onclick = () => {
   toggleFavorite(current);
   $('chat-heart').setAttribute('aria-pressed', favorites().has(favoriteId(current)));
 };
-
-function refreshRows() {
-  const loved = favorites();
-  const finished = done();
-  document.querySelectorAll('.row .heart').forEach((heart) => {
-    heart.setAttribute('aria-pressed', loved.has(heart.dataset.id));
-    heart.parentElement.classList.toggle('done', finished.has(heart.dataset.id));
-  });
-}
 
 function renderFavorites() {
   const all = favorites();
@@ -189,33 +195,54 @@ function renderGrid() {
   const ofLevel = conversations.filter((c) => levelOf(c) === level);
   const lessons = [...new Set(ofLevel.map((c) => c.lesson))].sort((a, b) => a - b);
   $('grid').replaceChildren(...lessons.map((lesson, i) => {
-    const count = ofLevel.filter((c) => c.lesson === lesson).length;
+    const inLesson = ofLevel.filter((c) => c.lesson === lesson);
+    const count = inLesson.length;
     const about = LESSONS[level]?.[lesson];
-    const finished = ofLevel.filter((c) => c.lesson === lesson && done().has(favoriteId(c))).length;
-    const progress = finished === count ? ' done' : finished ? ' started' : '';
+    const played = playedRoles();
+    const roles = inLesson.map((c) => progressOf(c, played));
+    const done = roles.reduce((sum, p) => sum + p.done, 0);
+    const total = roles.reduce((sum, p) => sum + p.total, 0);
+    const progress = done === total ? ' done' : done ? ' started' : '';
     return stagger(el('button', { className: `tile${progress}`, onclick: () => openLesson(level, lesson) },
       el('span', { className: 'badge' }, icon(about?.icon ?? 'message-circle')),
       el('strong', { textContent: lesson }),
       el('span', { textContent: about?.title ?? 'Lektion' }),
-      el('small', { textContent: finished ? `${finished} von ${count} geschafft` : count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
+      el('small', { textContent: done ? `${done} von ${total} Rollen geschafft` : count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
   }));
 }
 
+let openLevel = null;
+
+function renderLesson() {
+  $('list').replaceChildren(...conversations
+    .filter((c) => levelOf(c) === openLevel && c.lesson === currentLesson)
+    .map((c, i) => stagger(dialogueRow(c), i)));
+}
+
 function openLesson(level, lesson) {
+  openLevel = level;
   currentLesson = lesson;
   const about = LESSONS[level]?.[lesson];
   $('theme').replaceChildren(...(about ? [icon(about.icon), ` ${level} · ${about.title}`] : []));
-  $('list').replaceChildren(...conversations
-    .filter((c) => levelOf(c) === level && c.lesson === lesson)
-    .map((c, i) => stagger(dialogueRow(c), i)));
+  renderLesson();
   $('lesson').scrollTop = 0;
   go('lesson');
 }
 
+// The role buttons, with a check mark on those already played.
+function renderRoles() {
+  const played = playedRoles();
+  $('roles').replaceChildren(...rolesOf(current).map((role) => {
+    const done = played.has(playedId(current, role));
+    const button = el('button', { className: done ? 'done' : '', onclick: () => { go('chat'); startChat(current, role); } }, role);
+    if (done) button.prepend(icon('check'), ' ');
+    return button;
+  }));
+}
+
 function openSetup(conversation) {
   current = conversation;
-  $('roles').replaceChildren(...rolesOf(conversation).map((role) =>
-    el('button', { textContent: role, onclick: () => { go('chat'); startChat(conversation, role); } })));
+  renderRoles();
   $('preview').replaceChildren(...conversation.turns.map((turn) =>
     el('p', {}, el('b', { textContent: `${turn.s}: ` }), turn.t)));
   $('setup').scrollTop = 0;
@@ -374,7 +401,7 @@ async function send(audio) {
     // The dialogue ends with the learner's last line and whatever answers it.
     const { turns } = current.conversation;
     current.ended = current.userTurns >= turns.filter((t) => t.s === current.role).length;
-    if (current.ended) markDone(current.conversation);
+    if (current.ended) markPlayed(current.conversation, current.role);
     // Two lines of the learner in a row: nothing to play in between.
     setStatus(current.ended ? FINISHED : next.length ? '' : 'Jetzt bist du noch einmal dran.');
     if (next.length) perform(next);

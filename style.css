@@ -138,9 +138,12 @@ legend { font-size: 1.2rem; }
 body:has(#chat:not([hidden])) #install { display: none; } /* never in the way while speaking */
 
 /* what the learner has completed */
-.tick { display: none; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; margin-left: .7rem; border-radius: 50%; background: var(--accent); color: #fff; }
-.row.done { background: var(--me); border-color: var(--accent); }
-.row.done .tick { display: grid; }
+.ring { --part: 0%; display: grid; place-items: center; flex: none; width: 2.3rem; height: 2.3rem; margin-left: .7rem; border-radius: 50%; background: radial-gradient(closest-side, var(--card) 76%, transparent 78%), conic-gradient(var(--accent) var(--part), var(--line) 0); }
+.ring small { font-size: .68rem; color: var(--muted); }
+.row.started, .row.done { background: var(--me); border-color: var(--accent); }
+.row.started .ring { background: radial-gradient(closest-side, var(--me) 76%, transparent 78%), conic-gradient(var(--accent) var(--part), var(--line) 0); }
+.row.done .ring { background: var(--accent); color: #fff; }
+#roles button.done { background: var(--me); border-color: var(--accent); }
 .tile.started { background: var(--me); border-color: var(--accent); }
 .tile.done { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tile.done strong, .tile.done .badge, .tile.done small { color: #fff; }

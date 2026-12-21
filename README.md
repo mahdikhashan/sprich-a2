@@ -1,6 +1,6 @@
 # Sprich Deutsch
 
-A small PWA for practising German A1 and A2 dialogues by voice. Pick a conversation and your role. The app speaks every other line of the book's dialogue in order, while Cloudflare Workers AI understands and corrects what you say; the chat ends with the dialogue. Completed dialogues and lessons are shown in colour.
+A small PWA for practising German A1 and A2 dialogues by voice. Pick a conversation and your role. The app speaks every other line of the book's dialogue in order, while Cloudflare Workers AI understands and corrects what you say; the chat ends with the dialogue. Each dialogue has a progress ring that fills with every role you play to the end; lessons are coloured as you go.
 
 Proof of concept: plain HTML and JavaScript and one small Vercel function, no build step.
 
