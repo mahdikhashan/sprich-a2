@@ -19,7 +19,7 @@ The next line of the original dialogue for each side appears in the chat in gray
 
 While another character is speaking, the microphone shows a sound wave and does not record.
 
-The button at the top of the chat cycles through **Alles sichtbar**, **Nächste Sätze versteckt** (only the gray lines are blurred) and **Alles versteckt**; tap a bubble to peek. **Tipp** shows your original line.
+The scroll button at the top of the chat switches between the next line for each side and the whole rest of the dialogue, both in gray. **Tipp** shows your original line.
 
 ## Deploy on Vercel
 

@@ -31,7 +31,7 @@ const settings = {
     return saved && saved !== 'gemini-flash-latest' ? saved : 'gemini-3.5-flash-lite';
   },
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
-  get textMode() { return localStorage.getItem('textMode') ?? 'all'; },
+  get wholeDialogue() { return localStorage.getItem('wholeDialogue') === 'yes'; },
 };
 
 let conversations = [];
@@ -134,7 +134,7 @@ function startChat(conversation, role) {
   unlockSpeech();
   session = { conversation, role, history: [], userTurns: 0, busy: false };
   $('messages').replaceChildren();
-  applyTextVisibility();
+  showDialogueToggle();
 
   // If others speak first in the original, open with those lines (no API call needed).
   const opening = [];
@@ -153,7 +153,7 @@ function startChat(conversation, role) {
   );
 }
 
-// Below the chat, in gray: the next line of the book's dialogue for each side.
+// Below the chat, in gray: what comes next in the book's dialogue.
 function renderUpcoming() {
   const { turns } = session.conversation;
   // Everything before the learner's next line has been spoken already.
@@ -163,9 +163,10 @@ function renderUpcoming() {
 
   const rest = turns.slice(from);
   const nextOfEach = [rest.find((t) => t.s === session.role), rest.find((t) => t.s !== session.role)];
-  const ghosts = rest.filter((t) => nextOfEach.includes(t)).map((turn, i) => {
+  const shown = settings.wholeDialogue ? rest : rest.filter((t) => nextOfEach.includes(t));
+  const ghosts = shown.map((turn, i) => {
     const mine = turn.s === session.role;
-    const words = el('span', { textContent: turn.t, onclick: () => words.classList.toggle('shown') });
+    const words = el('span', { textContent: turn.t });
     return el('div', { className: `msg ghost${mine ? ' me' : ''}${i === 0 ? ' next' : ''}` },
       el('b', { textContent: i === 0 ? `${turn.s} · als Nächstes` : turn.s }), words);
   });
@@ -210,7 +211,7 @@ function say(...turns) {
 }
 
 function addMessage(speaker, text, { mine = false } = {}) {
-  const words = el('span', { textContent: text, onclick: () => words.classList.toggle('shown') });
+  const words = el('span', { textContent: text });
   const name = el('b', { textContent: speaker });
   if (!mine) name.append(el('button', { ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }, icon('volume-2')));
   const bubble = el('div', { className: mine ? 'msg me' : 'msg' }, name, words);
@@ -441,25 +442,15 @@ $('restart').onclick = () => {
   startChat(session.conversation, session.role);
 };
 
-// The text button goes through three settings; tapping a blurred bubble still peeks.
-const TEXT_MODES = {
-  all: 'Alles sichtbar',
-  next: 'Nächste Sätze versteckt',
-  none: 'Alles versteckt',
-};
-
-function applyTextVisibility() {
-  const mode = TEXT_MODES[settings.textMode] ? settings.textMode : 'all';
-  $('chat').classList.toggle('hide-next', mode === 'next');
-  $('chat').classList.toggle('hide-all', mode === 'none');
-  $('toggle-text').textContent = TEXT_MODES[mode];
+// One button: the whole rest of the dialogue in gray, or only the next lines.
+function showDialogueToggle() {
+  $('toggle-text').setAttribute('aria-pressed', settings.wholeDialogue);
 }
 
 $('toggle-text').onclick = () => {
-  const modes = Object.keys(TEXT_MODES);
-  localStorage.setItem('textMode', modes[(modes.indexOf(settings.textMode) + 1) % modes.length]);
-  document.querySelectorAll('.shown').forEach((n) => n.classList.remove('shown'));
-  applyTextVisibility();
+  localStorage.setItem('wholeDialogue', settings.wholeDialogue ? 'no' : 'yes');
+  showDialogueToggle();
+  renderUpcoming();
 };
 
 // ---------- usage ----------
