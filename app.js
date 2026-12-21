@@ -1,4 +1,5 @@
 import { systemPrompt, SCHEMA, LESSONS } from './prompt.js';
+import { usage, countRequest, cloudflareLeft, CLOUDFLARE_DAILY } from './usage.js';
 import { castVoices } from './voices.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
 
@@ -66,6 +67,7 @@ window.onpopstate = (event) => {
   const screen = event.state ?? 'home';
   // A chat cannot be resumed with "forward", so show its role choice instead.
   show(screen === 'chat' ? 'setup' : screen);
+  renderUsage();
 };
 
 $('back').onclick = () => history.back();
@@ -85,6 +87,7 @@ function dialogueButton(c, prefix = '') {
 }
 
 function renderGrid() {
+  renderUsage();
   const lessons = [...new Set(conversations.map((c) => c.lesson))].sort((a, b) => a - b);
   $('grid').replaceChildren(...lessons.map((lesson, i) => {
     const count = conversations.filter((c) => c.lesson === lesson).length;
@@ -142,9 +145,9 @@ function startChat(conversation, role) {
     if (turn.s === role) break;
     opening.push(turn);
   }
-  if (!opening.length) return setStatus('Du beginnst. Halte das Mikrofon gedrückt oder tippe auf „Tipp“.');
+  if (!opening.length) return setStatus('Du fängst an. Halte das Mikrofon gedrückt und sprich. Hilfe bekommst du mit „Tipp“.');
   for (const turn of opening) addMessage(turn.s, turn.t);
-  setStatus('Du bist dran. Halte das Mikrofon gedrückt.');
+  setStatus('Jetzt bist du dran. Halte das Mikrofon gedrückt und sprich.');
   say(...opening);
   session.history.push(
     { role: 'user', parts: [{ text: '(Start)' }] },
@@ -194,7 +197,7 @@ function setBusy(busy) {
 async function send(recording) {
   const current = session;
   setBusy(true);
-  setStatus('Einen Moment …');
+  setStatus('Bitte warte kurz …');
   const attempt = addMessage(current.role, '… wird erkannt', { mine: true });
   const words = attempt.querySelector('span');
   const typing = el('div', { className: 'msg typing', ariaLabel: 'Antwort kommt' }, el('i'), el('i'), el('i'));
@@ -226,6 +229,7 @@ async function send(recording) {
     words.textContent = '(nicht gesendet)';
     setStatus(error.message);
   } finally {
+    renderUsage();
     typing.remove();
     if (session === current) setBusy(false);
   }
@@ -241,7 +245,7 @@ async function converse(contents, instruction, speaker) {
   const gemini = () => ask(contents, instruction);
   const [first, second] = settings.provider === 'gemini' ? [gemini, cloudflare] : [cloudflare, gemini];
   try {
-    if (first === gemini && !settings.key) throw new Error('Bitte trag deinen Gemini-Key in den Einstellungen ein.');
+    if (first === gemini && !settings.key) throw new Error('Bitte gib in den Einstellungen deinen Schlüssel für Gemini ein.');
     return await first();
   } catch (error) {
     if (second === gemini && !settings.key) throw error;
@@ -269,9 +273,14 @@ async function askCloudflare(contents, instruction, speaker) {
     headers: { 'Content-Type': 'application/json', 'x-app-password': encodeURIComponent(localStorage.getItem('password') ?? '') },
     body: JSON.stringify({ system: instruction, messages, audio: contents.at(-1).parts[0].inlineData.data, speaker, schema }),
   });
-  if (response.status === 429) throw new Error('Cloudflare-Limit für heute erreicht.');
-  if (!response.ok) throw new Error('Cloudflare ist nicht eingerichtet oder nicht erreichbar.');
-  return response.json();
+  if (response.status === 429) {
+    countRequest('cloudflare', { limited: true });
+    throw new Error('Bei Cloudflare ist für heute nichts mehr frei.');
+  }
+  if (!response.ok) throw new Error('Cloudflare funktioniert gerade nicht. Vielleicht ist es noch nicht eingerichtet.');
+  const { neurons, ...answer } = await response.json();
+  countRequest('cloudflare', { neurons });
+  return answer;
 }
 
 async function ask(contents, instruction) {
@@ -288,19 +297,21 @@ async function ask(contents, instruction) {
       body,
     });
     if (response.ok) {
+      countRequest('gemini', { model });
       const data = await response.json();
       const text = data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('');
-      if (!text) throw new Error('Keine Antwort bekommen. Bitte noch einmal.');
+      if (!text) throw new Error('Es ist keine Antwort gekommen. Bitte versuch es noch einmal.');
       return JSON.parse(text);
     }
     const { error } = await response.json().catch(() => ({}));
     failure = { status: response.status, message: error?.message ?? '' };
+    if (failure.status === 429) countRequest('gemini', { model, limited: true });
     // A wrong key or a bad request fails the same way everywhere.
     if (![404, 429, 500, 502, 503, 504].includes(failure.status)) break;
   }
-  if (failure.status === 429) throw new Error('Gratis-Limit bei allen Modellen erreicht. Versuch es später noch einmal.');
-  if (failure.status >= 500) throw new Error('Gemini ist gerade überlastet. Bitte gleich noch einmal.');
-  throw new Error(`Gemini-Fehler ${failure.status}: ${failure.message}`);
+  if (failure.status === 429) throw new Error('Im Moment ist bei allen Modellen nichts mehr frei. Bitte versuch es später noch einmal.');
+  if (failure.status >= 500) throw new Error('Gemini hat gerade zu viel zu tun. Bitte versuch es gleich noch einmal.');
+  throw new Error(`Bei Gemini gibt es ein Problem (Fehler ${failure.status}). Bitte prüf deinen Schlüssel.`);
 }
 
 // Only Gemini needs a key in the app; Cloudflare's token stays in Vercel.
@@ -320,14 +331,14 @@ async function holdStart() {
   unlockSpeech();
   stopSpeaking();
   $('mic').classList.add('recording');
-  setStatus('Ich höre zu … zum Senden loslassen.');
+  setStatus('Ich höre dir zu. Lass los, wenn du fertig bist.');
   starting = true;
   try {
     await startRecording();
     if (press !== mine) cancelRecording(); // let go before the microphone was ready
   } catch {
     holdCancel();
-    setStatus('Kein Mikrofon-Zugriff. Bitte im Browser erlauben.');
+    setStatus('Die App darf das Mikrofon nicht benutzen. Bitte erlaube es im Browser.');
   } finally {
     starting = false;
   }
@@ -357,7 +368,7 @@ async function holdEnd() {
     const data = await stopRecording();
     await send({ inlineData: { mimeType: 'audio/wav', data } });
   } catch {
-    setStatus('Die Aufnahme hat nicht geklappt. Bitte noch einmal.');
+    setStatus('Die Aufnahme hat nicht funktioniert. Bitte versuch es noch einmal.');
   }
 }
 
@@ -384,7 +395,7 @@ window.addEventListener('blur', () => { if (press) holdCancel(); });
 $('hint').onclick = () => {
   const lines = session.conversation.turns.filter((t) => t.s === session.role);
   const line = lines[session.userTurns];
-  setStatus(line ? `Im Original: „${line.t}“` : 'Der Originaldialog ist zu Ende. Sprich frei!');
+  setStatus(line ? `Im Buch heißt es: „${line.t}“` : 'Der Dialog aus dem Buch ist zu Ende. Jetzt kannst du frei sprechen.');
 };
 
 $('restart').onclick = () => {
@@ -395,7 +406,7 @@ $('restart').onclick = () => {
 
 function applyTextVisibility() {
   $('chat').classList.toggle('hide-text', !settings.showText);
-  $('toggle-text').textContent = settings.showText ? 'Text verbergen' : 'Text zeigen';
+  $('toggle-text').textContent = settings.showText ? 'Text ausblenden' : 'Text anzeigen';
 }
 
 $('toggle-text').onclick = () => {
@@ -404,6 +415,22 @@ $('toggle-text').onclick = () => {
   applyTextVisibility();
 };
 
+// ---------- usage ----------
+
+function renderUsage() {
+  const cloudflare = usage('cloudflare');
+  const gemini = usage('gemini');
+  const left = cloudflareLeft();
+  $('usage-summary').textContent = `Heute: Cloudflare etwa ${left} % frei · Gemini ${gemini.requests}-mal benutzt`;
+  $('cf-bar').value = left;
+  $('cf-usage').textContent = cloudflare.limited
+    ? 'Für heute ist nichts mehr frei. Um 00:00 Uhr (UTC) geht es wieder.'
+    : `Noch etwa ${left} % frei. Verbraucht: ungefähr ${Math.round(cloudflare.neurons)} von ${CLOUDFLARE_DAILY} Einheiten. Antworten heute: ${cloudflare.requests}. Um 00:00 Uhr (UTC) beginnt alles neu.`;
+  const models = Object.entries(gemini.models).map(([model, m]) =>
+    el('li', { textContent: `${model}: ${m.requests}-mal benutzt${m.limited ? ' (nichts mehr frei)' : ''}` }));
+  $('gemini-usage').replaceChildren(...(models.length ? models : [el('li', { textContent: 'Heute noch nicht benutzt.' })]));
+}
+
 // ---------- settings ----------
 
 function openSettings() {
@@ -411,9 +438,11 @@ function openSettings() {
   $('provider').value = settings.provider;
   $('model').value = settings.model;
   $('rate').value = settings.rate;
+  renderUsage();
   $('settings').showModal();
 }
 $('open-settings').onclick = openSettings;
+$('usage-summary').onclick = openSettings;
 $('settings').addEventListener('close', () => {
   localStorage.setItem('key', $('key').value.trim());
   localStorage.setItem('provider', $('provider').value);
@@ -435,21 +464,21 @@ async function load() {
   try {
     response = await fetch('data/conversations.json', { headers: { 'x-app-password': encodeURIComponent(password) } });
   } catch {
-    return notice('Keine Verbindung. Bitte lade die Seite neu.');
+    return notice('Du hast keine Internetverbindung. Bitte lade die Seite noch einmal.');
   }
   if (response.status === 401) {
     $('unlock').hidden = false;
     $('search').hidden = true;
-    return notice(password ? 'Falsches Passwort.' : 'Bitte gib das Passwort ein.');
+    return notice(password ? 'Das Passwort ist leider falsch.' : 'Bitte gib das Passwort ein.');
   }
   // A clone of the public repo has no course data, only the examples.
   const usesSamples = response.status === 404;
   if (usesSamples) response = await fetch('samples.json');
-  if (!response.ok) return notice(`Dialoge konnten nicht geladen werden (${response.status}).`);
+  if (!response.ok) return notice(`Die Dialoge konnten nicht geladen werden (${response.status}).`);
   conversations = await response.json();
   $('unlock').hidden = true;
   $('search').hidden = false;
-  notice(usesSamples ? 'Das sind Beispieldialoge.' : '');
+  notice(usesSamples ? 'Das sind nur Beispiele, nicht die Dialoge aus dem Buch.' : '');
   renderGrid();
   search();
 }

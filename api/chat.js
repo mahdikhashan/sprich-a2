@@ -5,6 +5,11 @@
 const SPEECH_MODEL = '@cf/openai/whisper-large-v3-turbo';
 const CHAT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
+// Published rates, in neurons.
+const PER_AUDIO_MINUTE = 46.63;
+const PER_INPUT_TOKEN = 26668 / 1e6;
+const PER_OUTPUT_TOKEN = 204805 / 1e6;
+
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 async function run(model, input) {
@@ -36,9 +41,12 @@ export async function POST(request) {
     return reply(400, { error: 'Bad request' });
   }
 
+  // 16 kHz, 16-bit mono: 32,000 bytes per second.
+  let neurons = ((audio.length * 3) / 4 / 32000 / 60) * PER_AUDIO_MINUTE;
+
   try {
     const heard = (await run(SPEECH_MODEL, { audio, language: 'de' })).text?.trim() ?? '';
-    if (!heard) return reply(200, { heard, speaker, reply: 'Wie bitte? Noch einmal, bitte.', correction: '' });
+    if (!heard) return reply(200, { heard, speaker, reply: 'Wie bitte? Noch einmal, bitte.', correction: '', neurons });
 
     const result = await run(CHAT_MODEL, {
       messages: [{ role: 'system', content: system }, ...messages, { role: 'user', content: heard }],
@@ -47,7 +55,8 @@ export async function POST(request) {
     });
     // Documented both as a string and as an object, so accept either.
     const answer = typeof result.response === 'string' ? JSON.parse(result.response) : result.response;
-    return reply(200, { ...answer, heard });
+    neurons += (result.usage?.prompt_tokens ?? 0) * PER_INPUT_TOKEN + (result.usage?.completion_tokens ?? 0) * PER_OUTPUT_TOKEN;
+    return reply(200, { ...answer, heard, neurons });
   } catch (error) {
     return reply(error.status ?? 502, { error: error.message });
   }

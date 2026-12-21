@@ -17,7 +17,7 @@ Every recording appears in the chat with the text that was understood. If the di
 
 The whole original dialogue is shown above the chat, with your next line highlighted. If a model is over its free limit or overloaded, the app tries the next one.
 
-**Text verbergen** blurs the other characters' messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
+**Text ausblenden** blurs the other characters' messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
 
 ## Deploy on Vercel
 
@@ -56,6 +56,10 @@ npx vercel env add CF_API_TOKEN production
 ```
 
 Speech recognition and replies then need no key in the app. The natural voice still uses Gemini; without a Gemini key the phone's voice speaks.
+
+## Usage display
+
+The home page and ⚙ show today's usage, counted on this device only. Cloudflare's remaining share is estimated from its published rates; Gemini does not report what is left, so its requests are counted and a model is marked when it hits its limit.
 
 ## Your data
 

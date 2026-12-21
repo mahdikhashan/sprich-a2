@@ -27,6 +27,7 @@
     </form>
     <input id="search" type="search" placeholder="Suchen …" aria-label="Suchen">
     <div id="grid"></div>
+    <button id="usage-summary" class="chip" type="button"></button>
     <div id="results"></div>
   </main>
 
@@ -36,14 +37,14 @@
   </main>
 
   <main id="setup" hidden>
-    <p class="muted">Wer bist du? Die KI spielt alle anderen.</p>
+    <p class="muted">Welche Rolle möchtest du spielen? Die App übernimmt die anderen Rollen.</p>
     <div id="roles"></div>
     <div id="preview"></div>
   </main>
 
   <main id="chat" hidden>
     <details id="script" open>
-      <summary><svg class="i" aria-hidden="true"><use href="icons/ui.svg#scroll-text"/></svg> Ganzes Transkript</summary>
+      <summary><svg class="i" aria-hidden="true"><use href="icons/ui.svg#scroll-text"/></svg> Der ganze Dialog</summary>
       <ol id="lines"></ol>
     </details>
     <div id="messages" aria-live="polite"></div>
@@ -52,7 +53,7 @@
       <div class="controls">
         <button id="hint" class="chip">Tipp</button>
         <button id="mic" aria-label="Aufnehmen"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#mic"/></svg></button>
-        <button id="restart" class="chip">Neu</button>
+        <button id="restart" class="chip">Neu starten</button>
       </div>
     </footer>
   </main>
@@ -60,17 +61,17 @@
   <dialog id="settings">
     <form method="dialog">
       <h2>Einstellungen</h2>
-      <label>KI-Anbieter
+      <label>Welche KI soll antworten?
         <select id="provider">
           <option value="cloudflare">Cloudflare Workers AI</option>
           <option value="gemini">Google Gemini</option>
         </select>
       </label>
-      <label>Gemini API-Key (für die natürliche Stimme)
+      <label>Schlüssel für Gemini (für die schöne Stimme)
         <input id="key" type="password" autocomplete="off" placeholder="AIza…">
       </label>
-      <p class="muted">Kostenlos bei <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Der Key bleibt auf diesem Gerät. Im Free Tier darf Google deine Eingaben (auch Audio) zur Verbesserung seiner Produkte nutzen.</p>
-      <label>Gemini-Modell
+      <p class="muted">Du bekommst den Schlüssel kostenlos auf <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Er wird nur auf diesem Gerät gespeichert. Wenn du kostenlos arbeitest, darf Google deine Aufnahmen benutzen, um seine Produkte zu verbessern.</p>
+      <label>Modell von Gemini
         <select id="model">
           <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
           <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
@@ -78,9 +79,18 @@
           <option value="gemini-3.6-flash">gemini-3.6-flash</option>
         </select>
       </label>
-      <label>Sprechtempo
+      <label>Wie schnell soll gesprochen werden?
         <input id="rate" type="range" min="0.6" max="1.2" step="0.05">
       </label>
+      <section>
+        <h2>Verbrauch heute</h2>
+        <p>Cloudflare</p>
+        <meter id="cf-bar" min="0" max="100" low="15" high="40" optimum="100" aria-label="So viel ist bei Cloudflare noch frei"></meter>
+        <p id="cf-usage" class="muted"></p>
+        <p>Google Gemini</p>
+        <ul id="gemini-usage" class="muted"></ul>
+        <p class="muted">Die Zahlen sind nur ungefähr, weil die App nur auf diesem Gerät zählt. Gemini sagt nicht, wie viel noch frei ist. Das siehst du hier: <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Grenzen bei AI Studio</a>.</p>
+      </section>
       <button class="button">Speichern</button>
     </form>
   </dialog>

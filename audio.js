@@ -2,6 +2,8 @@
 // Playback: Gemini's speech model for natural voices (free tier), with the
 // phone's built-in German voice as the fallback when that is not available.
 
+import { countRequest } from './usage.js';
+
 let recorder, chunks, stream;
 
 export async function startRecording() {
@@ -126,6 +128,7 @@ async function synthesize(text, voice, rate, key) {
       }),
       signal: AbortSignal.timeout(20000),
     });
+    if (response.ok || response.status === 429) countRequest('gemini', { model, limited: !response.ok });
     if (![404, 429, 500, 503].includes(response.status)) break;
   }
   if (!response.ok) throw new Error(`TTS ${response.status}`);
