@@ -1,8 +1,8 @@
 // Network first, cached copy when offline. Only the app's own files are cached.
-const CACHE = 'sprich-a2-v8';
+const CACHE = 'sprich-a2-v9';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'audio.js', 'voices.js', 'prompt.js', 'samples.json',
-  'manifest.webmanifest', 'icons/icon-192.png',
+  'manifest.webmanifest', 'icons/icon-192.png', 'icons/ui.svg',
 ];
 
 self.addEventListener('install', (event) => {

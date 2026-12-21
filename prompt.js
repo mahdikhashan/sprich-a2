@@ -2,18 +2,18 @@
 
 // Per lesson: title as in the course's table of contents, an icon, the grammar focus.
 export const LESSONS = {
-  1: { title: 'Deutsch global', icon: '🌍', grammar: 'Perfekt mit trennbaren Verben, Dativpronomen, weil, seit' },
-  2: { title: 'Gut aussehen', icon: '👗', grammar: 'dieser/welcher, Komparativ und Superlativ' },
-  3: { title: 'Familie und Freunde', icon: '👨‍👩‍👧', grammar: 'Präteritum, sollte, reziproke Verben' },
-  4: { title: 'Die Ferienwohnung', icon: '🏠', grammar: 'Wechselpräpositionen, legen/liegen, stellen/stehen' },
-  5: { title: 'Guten Appetit', icon: '🍽️', grammar: 'hätte/könnte, einer/welche' },
-  6: { title: 'Trends & mehr', icon: '🎨', grammar: 'reflexive Verben, Verben mit Präposition, während' },
-  7: { title: 'Schule und Beruf', icon: '🎓', grammar: 'Modalverben im Präteritum, deshalb, wenn, dass' },
-  8: { title: 'Glück und Gesundheit', icon: '🍀', grammar: 'wäre, von … bis, genauso … wie, als' },
-  9: { title: 'Freie Zeit', icon: '📺', grammar: 'dann, Verben mit Dativ und Akkusativ' },
-  10: { title: 'So macht es Spaß!', icon: '🎁', grammar: 'lassen, Genitiv, Adjektivendungen' },
-  11: { title: 'Welt im Wandel', icon: '💶', grammar: 'Passiv Präsens, indirekte Fragen' },
-  12: { title: 'Ab in den Urlaub', icon: '🧳', grammar: 'Präpositionaladverbien, Wegbeschreibung' },
+  1: { title: 'Deutsch global', icon: 'globe', grammar: 'Perfekt mit trennbaren Verben, Dativpronomen, weil, seit' },
+  2: { title: 'Gut aussehen', icon: 'shirt', grammar: 'dieser/welcher, Komparativ und Superlativ' },
+  3: { title: 'Familie und Freunde', icon: 'users', grammar: 'Präteritum, sollte, reziproke Verben' },
+  4: { title: 'Die Ferienwohnung', icon: 'house', grammar: 'Wechselpräpositionen, legen/liegen, stellen/stehen' },
+  5: { title: 'Guten Appetit', icon: 'utensils', grammar: 'hätte/könnte, einer/welche' },
+  6: { title: 'Trends & mehr', icon: 'palette', grammar: 'reflexive Verben, Verben mit Präposition, während' },
+  7: { title: 'Schule und Beruf', icon: 'graduation-cap', grammar: 'Modalverben im Präteritum, deshalb, wenn, dass' },
+  8: { title: 'Glück und Gesundheit', icon: 'clover', grammar: 'wäre, von … bis, genauso … wie, als' },
+  9: { title: 'Freie Zeit', icon: 'tv', grammar: 'dann, Verben mit Dativ und Akkusativ' },
+  10: { title: 'So macht es Spaß!', icon: 'gift', grammar: 'lassen, Genitiv, Adjektivendungen' },
+  11: { title: 'Welt im Wandel', icon: 'banknote', grammar: 'Passiv Präsens, indirekte Fragen' },
+  12: { title: 'Ab in den Urlaub', icon: 'luggage', grammar: 'Präpositionaladverbien, Wegbeschreibung' },
 };
 
 export function systemPrompt(conversation, userRole) {

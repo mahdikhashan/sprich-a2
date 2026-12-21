@@ -13,10 +13,10 @@
 </head>
 <body>
   <header>
-    <button id="back" class="icon" aria-label="Zurück" hidden>‹</button>
+    <button id="back" class="icon" aria-label="Zurück" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#chevron-left"/></svg></button>
     <h1 id="title">Sprich A2</h1>
     <button id="toggle-text" class="chip" hidden></button>
-    <button id="open-settings" class="icon" aria-label="Einstellungen">⚙</button>
+    <button id="open-settings" class="icon" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#settings"/></svg></button>
   </header>
 
   <main id="home">
@@ -43,7 +43,7 @@
 
   <main id="chat" hidden>
     <details id="script" open>
-      <summary>📜 Ganzes Transkript</summary>
+      <summary><svg class="i" aria-hidden="true"><use href="icons/ui.svg#scroll-text"/></svg> Ganzes Transkript</summary>
       <ol id="lines"></ol>
     </details>
     <div id="messages" aria-live="polite"></div>
@@ -51,7 +51,7 @@
       <p id="status" class="muted"></p>
       <div class="controls">
         <button id="hint" class="chip">Tipp</button>
-        <button id="mic" aria-label="Aufnehmen">🎤</button>
+        <button id="mic" aria-label="Aufnehmen"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#mic"/></svg></button>
         <button id="restart" class="chip">Neu</button>
       </div>
     </footer>

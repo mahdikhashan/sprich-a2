@@ -71,4 +71,4 @@ The role-play instructions are in [`prompt.js`](prompt.js).
 
 ## Third party
 
-`vendor/` holds [PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0, licence included).
+Icons are from [Lucide](https://lucide.dev) (ISC, licence in `vendor/`). `vendor/` also holds [PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0, licence included).

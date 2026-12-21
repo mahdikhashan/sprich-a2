@@ -9,6 +9,18 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+// An icon from icons/ui.svg.
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', `icons/ui.svg#${name}`);
+  svg.append(use);
+  return svg;
+}
+
 const settings = {
   get key() { return localStorage.getItem('key') ?? ''; },
   get model() {
@@ -76,7 +88,7 @@ function renderGrid() {
   $('grid').replaceChildren(...lessons.map((lesson, i) => {
     const count = conversations.filter((c) => c.lesson === lesson).length;
     return stagger(el('button', { className: 'tile', onclick: () => openLesson(lesson) },
-      el('span', { className: 'emoji', textContent: LESSONS[lesson]?.icon ?? '💬', ariaHidden: 'true' }),
+      el('span', { className: 'badge' }, icon(LESSONS[lesson]?.icon ?? 'message-circle')),
       el('strong', { textContent: lesson }),
       el('span', { textContent: LESSONS[lesson]?.title ?? 'Lektion' }),
       el('small', { textContent: count === 1 ? '1 Dialog' : `${count} Dialoge` })), i);
@@ -85,7 +97,7 @@ function renderGrid() {
 
 function openLesson(lesson) {
   currentLesson = lesson;
-  $('theme').textContent = LESSONS[lesson] ? `${LESSONS[lesson].icon} ${LESSONS[lesson].title}` : '';
+  $('theme').replaceChildren(...(LESSONS[lesson] ? [icon(LESSONS[lesson].icon), ` ${LESSONS[lesson].title}`] : []));
   $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c, i) => stagger(dialogueButton(c), i)));
   $('lesson').scrollTop = 0;
   go('lesson');
@@ -150,7 +162,7 @@ function markNextLine() {
 function say(...turns) {
   const cast = castVoices(rolesOf(session.conversation));
   const fallback = cast.get(rolesOf(session.conversation).find((r) => r !== session.role));
-  const loading = `🔊 ${turns[0].s} spricht …`;
+  const loading = `${turns[0].s} spricht …`;
   const before = $('status').textContent;
   setStatus(loading);
   speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), {
@@ -163,7 +175,7 @@ function say(...turns) {
 function addMessage(speaker, text, { mine = false } = {}) {
   const words = el('span', { textContent: text, onclick: () => words.classList.toggle('shown') });
   const name = el('b', { textContent: speaker });
-  if (!mine) name.append(el('button', { textContent: '🔊', ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }));
+  if (!mine) name.append(el('button', { ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }, icon('volume-2')));
   const bubble = el('div', { className: mine ? 'msg me' : 'msg' }, name, words);
   $('messages').append(bubble);
   $('messages').scrollTop = $('messages').scrollHeight;
@@ -194,7 +206,7 @@ async function send(recording) {
     const { heard, correction } = answer;
     words.textContent = heard || '(nicht verstanden, bitte noch einmal)';
     if (heard) {
-      if (correction) attempt.append(el('span', { className: 'tip', textContent: `✏️ ${correction}` }));
+      if (correction) attempt.append(el('span', { className: 'tip' }, icon('pencil'), ` ${correction}`));
       current.userTurns++;
       markNextLine();
     }
