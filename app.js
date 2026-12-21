@@ -11,14 +11,14 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-// An icon from icons/ui.svg.
+// An icon from icons/icons.svg.
 function icon(name) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'i');
   svg.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS(NS, 'use');
-  use.setAttribute('href', `icons/ui.svg#${name}`);
+  use.setAttribute('href', `icons/icons.svg#${name}`);
   svg.append(use);
   return svg;
 }
@@ -66,6 +66,7 @@ window.onpopstate = (event) => {
   // A chat cannot be resumed with "forward", so show its role choice instead.
   show(screen === 'chat' ? 'setup' : screen);
   renderUsage();
+  renderFavorites();
 };
 
 $('back').onclick = () => history.back();
@@ -78,14 +79,43 @@ function stagger(node, i) {
   return node;
 }
 
-function dialogueButton(c, prefix = '') {
-  return el('button', { className: 'item', onclick: () => openSetup(c) },
-    `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
-    el('small', { textContent: c.turns[0].t }));
+// Favourites are remembered on this device, by lesson and title.
+const favoriteId = (c) => `${c.lesson}|${c.title}`;
+const favorites = () => new Set(JSON.parse(localStorage.getItem('favorites') ?? '[]'));
+
+function toggleFavorite(c) {
+  const all = favorites();
+  if (!all.delete(favoriteId(c))) all.add(favoriteId(c));
+  localStorage.setItem('favorites', JSON.stringify([...all]));
+}
+
+// A dialogue with its heart. "prefix" names the lesson where that is not obvious.
+function dialogueRow(c, prefix = '') {
+  const loved = favorites().has(favoriteId(c));
+  const heart = el('button', { className: 'heart', ariaLabel: 'Favorit' }, icon('heart'));
+  heart.setAttribute('aria-pressed', loved);
+  heart.onclick = () => {
+    toggleFavorite(c);
+    heart.setAttribute('aria-pressed', favorites().has(favoriteId(c)));
+    renderFavorites();
+  };
+  return el('div', { className: 'row' },
+    el('button', { className: 'item', onclick: () => openSetup(c) },
+      `${prefix}${c.title} · ${rolesOf(c).join(', ')}`,
+      el('small', { textContent: c.turns[0].t })),
+    heart);
+}
+
+function renderFavorites() {
+  const all = favorites();
+  const loved = conversations.filter((c) => all.has(favoriteId(c)));
+  $('favorites').hidden = !loved.length;
+  $('favorite-list').replaceChildren(...loved.map((c) => dialogueRow(c, `L${c.lesson} · `)));
 }
 
 function renderGrid() {
   renderUsage();
+  renderFavorites();
   const lessons = [...new Set(conversations.map((c) => c.lesson))].sort((a, b) => a - b);
   $('grid').replaceChildren(...lessons.map((lesson, i) => {
     const count = conversations.filter((c) => c.lesson === lesson).length;
@@ -100,19 +130,9 @@ function renderGrid() {
 function openLesson(lesson) {
   currentLesson = lesson;
   $('theme').replaceChildren(...(LESSONS[lesson] ? [icon(LESSONS[lesson].icon), ` ${LESSONS[lesson].title}`] : []));
-  $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c, i) => stagger(dialogueButton(c), i)));
+  $('list').replaceChildren(...conversations.filter((c) => c.lesson === lesson).map((c, i) => stagger(dialogueRow(c), i)));
   $('lesson').scrollTop = 0;
   go('lesson');
-}
-
-// Searching on the home page looks through all lessons.
-function search() {
-  const query = $('search').value.trim().toLowerCase();
-  $('grid').hidden = Boolean(query);
-  const matches = query ? conversations.filter((c) =>
-    `${c.title} ${rolesOf(c).join(' ')} ${c.turns.map((t) => t.t).join(' ')}`.toLowerCase().includes(query)) : [];
-  $('results').replaceChildren(...matches.map((c) => dialogueButton(c, `L${c.lesson} · `)));
-  if (query && !matches.length) $('results').append(el('p', { className: 'muted', textContent: 'Nichts gefunden.' }));
 }
 
 function openSetup(conversation) {
@@ -488,7 +508,6 @@ async function load() {
   }
   if (response.status === 401) {
     $('unlock').hidden = false;
-    $('search').hidden = true;
     return notice(password ? 'Das Passwort ist leider falsch.' : 'Bitte gib das Passwort ein.');
   }
   // A clone of the public repo has no course data, only the examples.
@@ -497,10 +516,8 @@ async function load() {
   if (!response.ok) return notice(`Die Dialoge konnten nicht geladen werden (${response.status}).`);
   conversations = await response.json();
   $('unlock').hidden = true;
-  $('search').hidden = false;
   notice(usesSamples ? 'Das sind nur Beispiele, nicht die Dialoge aus dem Buch.' : '');
   renderGrid();
-  search();
   if (!localStorage.getItem('onboarded')) welcome();
 }
 
@@ -510,7 +527,6 @@ $('unlock').onsubmit = (event) => {
   load();
 };
 
-$('search').oninput = search;
 // Left over from earlier versions that could also use Gemini.
 for (const name of ['key', 'provider', 'model', 'usage-gemini']) localStorage.removeItem(name);
 offerVoices();

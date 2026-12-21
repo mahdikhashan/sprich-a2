@@ -13,10 +13,10 @@
 </head>
 <body>
   <header>
-    <button id="back" class="icon" aria-label="Zurück" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#chevron-left"/></svg></button>
+    <button id="back" class="icon" aria-label="Zurück" hidden><svg class="i" aria-hidden="true"><use href="icons/icons.svg#chevron-left"/></svg></button>
     <h1 id="title">Sprich A2</h1>
-    <button id="toggle-text" class="icon" aria-label="Den ganzen Dialog zeigen" title="Den ganzen Dialog zeigen" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#scroll-text"/></svg></button>
-    <button id="open-settings" class="icon" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#settings"/></svg></button>
+    <button id="toggle-text" class="icon" aria-label="Den ganzen Dialog zeigen" title="Den ganzen Dialog zeigen" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/icons.svg#scroll-text"/></svg></button>
+    <button id="open-settings" class="icon" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="icons/icons.svg#settings"/></svg></button>
   </header>
 
   <main id="home">
@@ -26,9 +26,11 @@
       <button class="button">Öffnen</button>
     </form>
     <button id="voices" class="button" type="button" hidden>Schöne Stimmen laden (etwa 160 MB, am besten mit WLAN)</button>
-    <input id="search" type="search" placeholder="Suchen …" aria-label="Suchen">
+    <section id="favorites" hidden>
+      <h2>Meine Favoriten</h2>
+      <div id="favorite-list"></div>
+    </section>
     <div id="grid"></div>
-    <div id="results"></div>
   </main>
 
   <main id="welcome" hidden>
@@ -65,7 +67,7 @@
       <p id="status" class="muted"></p>
       <div class="controls">
         <button id="hint" class="chip">Tipp</button>
-        <button id="mic" aria-label="Aufnehmen"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#mic"/></svg><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        <button id="mic" aria-label="Aufnehmen"><svg class="i" aria-hidden="true"><use href="icons/icons.svg#mic"/></svg><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
         <button id="restart" class="chip">Neu starten</button>
       </div>
     </footer>

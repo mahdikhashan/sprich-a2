@@ -28,7 +28,6 @@ input:not([type=range]), select { width: 100%; background: var(--card); border: 
 .tile strong { font-size: 1.8rem; line-height: 1.2; color: var(--accent); }
 .tile span:not(.badge) { font-size: .9rem; line-height: 1.3; }
 .tile small { margin-top: auto; color: var(--muted); font-size: .8rem; }
-#results { margin-top: .8rem; }
 #theme { margin-top: 0; }
 .item { display: block; width: 100%; text-align: left; margin-bottom: .4rem; }
 .item small, .muted { color: var(--muted); font-size: .85rem; }
@@ -122,3 +121,14 @@ legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
 .choice small { display: block; color: var(--muted); }
 #welcome { display: flex; flex-direction: column; justify-content: center; }
 legend { font-size: 1.2rem; }
+
+/* favourites */
+.row { display: flex; align-items: stretch; gap: .4rem; margin-bottom: .4rem; }
+.row .item { flex: 1; min-width: 0; margin: 0; }
+.heart { display: grid; place-items: center; padding: 0 .7rem; color: var(--muted); }
+.heart .i { width: 1.3rem; height: 1.3rem; fill: none; }
+.heart[aria-pressed='true'] { color: #d6455d; }
+.heart[aria-pressed='true'] .i { fill: currentColor; animation: beat .35s ease-out; }
+#favorites h2 { margin-top: 0; }
+#favorites { margin-bottom: 1rem; }
+@keyframes beat { 50% { transform: scale(1.35); } }

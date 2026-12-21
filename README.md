@@ -21,6 +21,8 @@ While another character is speaking, the microphone shows a sound wave and does 
 
 The scroll button at the top of the chat switches between the next line for each side and the whole rest of the dialogue, both in gray. **Tipp** shows your original line.
 
+Tap the heart next to a dialogue to keep it under **Meine Favoriten** on the home page.
+
 ## Deploy on Vercel
 
 The course dialogues live in `data/conversations.json`, which is not in git. Create it from your own transcript PDF (needs PDF.js in `vendor/`):
