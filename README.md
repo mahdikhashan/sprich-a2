@@ -13,7 +13,7 @@ Proof of concept: plain HTML and JavaScript and one small Vercel function, no bu
 
 Characters speak with German [Piper](https://github.com/rhasspy/piper) voices that run on your phone: Thorsten (male) and Kerstin (female), chosen per character in `voices.js`. Tap **Schöne Stimmen laden** once (about 160 MB). Until then the phone's own German voice speaks.
 
-Every recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
+Each recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
 
 The next line of the original dialogue for each side appears in the chat in gray, with the first one popped up.
 

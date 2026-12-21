@@ -244,29 +244,23 @@ function setBusy(busy) {
   $('mic').disabled = busy || $('mic').classList.contains('speaking');
 }
 
-// Every recording gets its own bubble at once, which then shows what was understood.
+// Nothing is added to the chat while waiting; the bubbles appear once the answer is there.
 async function send(audio) {
   const current = session;
   setBusy(true);
   setStatus('Bitte warte kurz …');
-  const attempt = addMessage(current.role, '… wird erkannt', { mine: true });
-  const words = attempt.querySelector('span');
-  const typing = el('div', { className: 'msg typing', ariaLabel: 'Antwort kommt' }, el('i'), el('i'), el('i'));
-  $('messages').append(typing);
-  // Keep the gray lines in view while waiting.
-  ($('upcoming').firstElementChild ?? typing).scrollIntoView({ block: 'nearest' });
   try {
     const fallbackSpeaker = rolesOf(current.conversation).find((r) => r !== current.role);
     const answer = await ask(audio, current.history, systemPrompt(current.conversation, current.role), fallbackSpeaker);
     if (session !== current) return; // user left the chat meanwhile
     const { heard, correction } = answer;
-    words.textContent = heard || '(nicht verstanden, bitte noch einmal)';
     if (heard) {
-      if (correction) attempt.append(el('span', { className: 'tip' }, icon('pencil'), ` ${correction}`));
+      const mine = addMessage(current.role, heard, { mine: true });
+      if (correction) mine.append(el('span', { className: 'tip' }, icon('pencil'), ` ${correction}`));
       current.userTurns++;
     }
-    typing.remove();
     addMessage(answer.speaker, answer.reply);
+    if (heard) renderUpcoming();
     setStatus('');
     say({ s: answer.speaker, t: answer.reply });
     // Keep the transcript in the history, not the audio, to stay small.
@@ -275,16 +269,10 @@ async function send(audio) {
       { role: 'assistant', content: JSON.stringify(answer) },
     );
   } catch (error) {
-    if (session !== current) return;
-    words.textContent = '(nicht gesendet)';
-    setStatus(error.message);
+    if (session === current) setStatus(error.message);
   } finally {
     renderUsage();
-    typing.remove();
-    if (session === current) {
-      renderUpcoming();
-      setBusy(false);
-    }
+    if (session === current) setBusy(false);
   }
 }
 

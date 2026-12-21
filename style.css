@@ -86,14 +86,9 @@ button:active:not(#mic), .button:active { transform: scale(.96); }
 .tile .badge .i { width: 1.6rem; height: 1.6rem; }
 .tile:hover .badge { transform: scale(1.15) rotate(-6deg); }
 .msg { animation: pop .25s ease-out; }
-.typing { display: flex; gap: .3rem; padding: .8rem; }
-.typing i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--muted); animation: blink 1s infinite alternate; }
-.typing i:nth-child(2) { animation-delay: .2s; }
-.typing i:nth-child(3) { animation-delay: .4s; }
 @keyframes enter { from { opacity: 0; transform: translateX(12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.95); } }
-@keyframes blink { to { opacity: .25; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* icons */
