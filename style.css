@@ -35,7 +35,9 @@ input:not([type=range]), select { width: 100%; background: var(--card); border: 
 .item small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .notice { background: var(--me); border-radius: .7rem; padding: .7rem .9rem; }
 #roles { display: flex; flex-wrap: wrap; gap: .5rem; }
-#preview { margin-top: 1.2rem; color: var(--muted); font-size: .9rem; }
+#preview { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+#preview p { margin: .6rem 0; }
+#preview b { color: var(--accent); }
 #chat { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 #thread { flex: 1; overflow-y: auto; padding: 1rem; }
 #messages, #upcoming { display: flex; flex-direction: column; gap: .6rem; }

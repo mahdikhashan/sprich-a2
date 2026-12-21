@@ -122,7 +122,9 @@ function openSetup(conversation) {
   current = conversation;
   $('roles').replaceChildren(...rolesOf(conversation).map((role) =>
     el('button', { textContent: role, onclick: () => { go('chat'); startChat(conversation, role); } })));
-  $('preview').replaceChildren(el('p', { textContent: `${conversation.turns[0].s}: „${conversation.turns[0].t}“ …` }));
+  $('preview').replaceChildren(...conversation.turns.map((turn) =>
+    el('p', {}, el('b', { textContent: `${turn.s}: ` }), turn.t)));
+  $('setup').scrollTop = 0;
   go('setup');
 }
 
