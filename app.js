@@ -31,7 +31,7 @@ const settings = {
     return saved && saved !== 'gemini-flash-latest' ? saved : 'gemini-3.5-flash-lite';
   },
   get rate() { return Number(localStorage.getItem('rate') ?? 0.9); },
-  get showText() { return localStorage.getItem('showText') !== 'no'; },
+  get textMode() { return localStorage.getItem('textMode') ?? 'all'; },
 };
 
 let conversations = [];
@@ -441,13 +441,23 @@ $('restart').onclick = () => {
   startChat(session.conversation, session.role);
 };
 
+// The text button goes through three settings; tapping a blurred bubble still peeks.
+const TEXT_MODES = {
+  all: 'Alles sichtbar',
+  next: 'Nächste Sätze versteckt',
+  none: 'Alles versteckt',
+};
+
 function applyTextVisibility() {
-  $('chat').classList.toggle('hide-text', !settings.showText);
-  $('toggle-text').textContent = settings.showText ? 'Text ausblenden' : 'Text anzeigen';
+  const mode = TEXT_MODES[settings.textMode] ? settings.textMode : 'all';
+  $('chat').classList.toggle('hide-next', mode === 'next');
+  $('chat').classList.toggle('hide-all', mode === 'none');
+  $('toggle-text').textContent = TEXT_MODES[mode];
 }
 
 $('toggle-text').onclick = () => {
-  localStorage.setItem('showText', settings.showText ? 'no' : 'yes');
+  const modes = Object.keys(TEXT_MODES);
+  localStorage.setItem('textMode', modes[(modes.indexOf(settings.textMode) + 1) % modes.length]);
   document.querySelectorAll('.shown').forEach((n) => n.classList.remove('shown'));
   applyTextVisibility();
 };

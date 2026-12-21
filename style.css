@@ -47,8 +47,8 @@ input:not([type=range]), select { width: 100%; background: var(--card); border: 
 .msg b { display: block; font-size: .75rem; color: var(--muted); }
 .msg .tip { display: block; margin-top: .3rem; font-size: .85rem; color: var(--accent); }
 .msg button { background: none; border: 0; padding: 0 0 0 .4rem; }
-.hide-text .msg:not(.me) span { filter: blur(6px); user-select: none; cursor: pointer; }
-.hide-text .msg span.shown { filter: none; }
+.hide-next .msg.ghost span, .hide-all .msg span { filter: blur(6px); user-select: none; cursor: pointer; }
+#chat .msg span.shown { filter: none; }
 footer { border-top: 1px solid var(--line); padding: .5rem 1rem calc(.6rem + env(safe-area-inset-bottom)); }
 #status { margin: 0 0 .4rem; text-align: center; min-height: 1.2em; }
 .controls { display: flex; align-items: center; justify-content: space-between; }
