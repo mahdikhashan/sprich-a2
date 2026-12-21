@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'">
+  <meta name="theme-color" content="#1f6f5b">
+  <title>Sprich A2</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <button id="back" class="icon" aria-label="Zurück" hidden>‹</button>
+    <h1 id="title">Sprich A2</h1>
+    <button id="toggle-text" class="chip" hidden></button>
+    <button id="open-settings" class="icon" aria-label="Einstellungen">⚙</button>
+  </header>
+
+  <main id="home">
+    <p id="notice" class="notice" hidden></p>
+    <label class="button">
+      Transkript importieren (PDF oder JSON)
+      <input id="import" type="file" accept=".pdf,.json,application/pdf,application/json" hidden>
+    </label>
+    <input id="search" type="search" placeholder="Suchen …" aria-label="Suchen">
+    <div id="list"></div>
+  </main>
+
+  <main id="setup" hidden>
+    <p class="muted">Wer bist du? Die KI spielt alle anderen.</p>
+    <div id="roles"></div>
+    <div id="preview"></div>
+  </main>
+
+  <main id="chat" hidden>
+    <div id="messages" aria-live="polite"></div>
+    <footer>
+      <p id="status" class="muted"></p>
+      <div class="controls">
+        <button id="hint" class="chip">Tipp</button>
+        <button id="mic" aria-label="Aufnehmen">🎤</button>
+        <button id="restart" class="chip">Neu</button>
+      </div>
+      <form id="type">
+        <input id="text" placeholder="… oder tippen" autocomplete="off">
+        <button class="chip">Senden</button>
+      </form>
+    </footer>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Einstellungen</h2>
+      <label>Gemini API-Key
+        <input id="key" type="password" autocomplete="off" placeholder="AIza…">
+      </label>
+      <p class="muted">Kostenlos bei <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Der Key bleibt auf diesem Gerät. Im Free Tier darf Google deine Eingaben (auch Audio) zur Verbesserung seiner Produkte nutzen.</p>
+      <label>Modell
+        <select id="model">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+          <option value="gemini-flash-latest">gemini-flash-latest</option>
+        </select>
+      </label>
+      <label>Sprechtempo
+        <input id="rate" type="range" min="0.6" max="1.2" step="0.05">
+      </label>
+      <button class="button">Speichern</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

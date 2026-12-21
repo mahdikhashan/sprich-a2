@@ -1,0 +1,35 @@
+[
+  {
+    "id": "s1", "lesson": 1, "title": "Beispiel: Im Sprachkurs",
+    "turns": [
+      { "s": "Lea", "t": "Hallo, ich bin Lea. Bist du neu im Kurs?" },
+      { "s": "Omar", "t": "Ja, ich bin Omar. Ich komme aus Jordanien." },
+      { "s": "Lea", "t": "Schön! Seit wann lernst du Deutsch?" },
+      { "s": "Omar", "t": "Seit sechs Monaten." },
+      { "s": "Lea", "t": "Du sprichst schon sehr gut." },
+      { "s": "Omar", "t": "Danke. Und woher kommst du?" }
+    ]
+  },
+  {
+    "id": "s2", "lesson": 5, "title": "Beispiel: In der Bäckerei",
+    "turns": [
+      { "s": "Verkäuferin", "t": "Guten Morgen! Was darf es sein?" },
+      { "s": "Kunde", "t": "Ich hätte gerne vier Brötchen, bitte." },
+      { "s": "Verkäuferin", "t": "Gerne. Sonst noch etwas?" },
+      { "s": "Kunde", "t": "Ja, ein Stück Apfelkuchen." },
+      { "s": "Verkäuferin", "t": "Das macht fünf Euro zwanzig." },
+      { "s": "Kunde", "t": "Hier, bitte. Auf Wiedersehen!" }
+    ]
+  },
+  {
+    "id": "s3", "lesson": 8, "title": "Beispiel: Beim Arzt",
+    "turns": [
+      { "s": "Ärztin", "t": "Guten Tag. Was fehlt Ihnen?" },
+      { "s": "Patient", "t": "Ich habe seit gestern Halsschmerzen." },
+      { "s": "Ärztin", "t": "Haben Sie auch Fieber?" },
+      { "s": "Patient", "t": "Ja, ein bisschen." },
+      { "s": "Ärztin", "t": "Dann bleiben Sie zu Hause und trinken Sie viel Tee." },
+      { "s": "Patient", "t": "Gut. Vielen Dank!" }
+    ]
+  }
+]
