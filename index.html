@@ -42,11 +42,10 @@
   </main>
 
   <main id="chat" hidden>
-    <details id="script" open>
-      <summary><svg class="i" aria-hidden="true"><use href="icons/ui.svg#scroll-text"/></svg> Der ganze Dialog</summary>
-      <ol id="lines"></ol>
-    </details>
-    <div id="messages" aria-live="polite"></div>
+    <div id="thread">
+      <div id="messages" aria-live="polite"></div>
+      <div id="upcoming"></div>
+    </div>
     <footer>
       <p id="status" class="muted"></p>
       <div class="controls">

@@ -131,12 +131,6 @@ function startChat(conversation, role) {
   unlockSpeech();
   session = { conversation, role, history: [], userTurns: 0, busy: false };
   $('messages').replaceChildren();
-  $('lines').replaceChildren(...conversation.turns.map((turn) =>
-    el('li', { className: turn.s === role ? 'me' : '' },
-      el('b', { textContent: `${turn.s}: ` }),
-      el('span', { textContent: turn.t, onclick: (event) => event.target.classList.toggle('shown') }))));
-  $('lines').scrollTop = 0;
-  markNextLine();
   applyTextVisibility();
 
   // If others speak first in the original, open with those lines (no API call needed).
@@ -145,8 +139,9 @@ function startChat(conversation, role) {
     if (turn.s === role) break;
     opening.push(turn);
   }
-  if (!opening.length) return setStatus('Du fängst an. Halte das Mikrofon gedrückt und sprich. Hilfe bekommst du mit „Tipp“.');
   for (const turn of opening) addMessage(turn.s, turn.t);
+  renderUpcoming();
+  if (!opening.length) return setStatus('Du fängst an. Halte das Mikrofon gedrückt und sprich. Hilfe bekommst du mit „Tipp“.');
   setStatus('Jetzt bist du dran. Halte das Mikrofon gedrückt und sprich.');
   say(...opening);
   session.history.push(
@@ -155,12 +150,26 @@ function startChat(conversation, role) {
   );
 }
 
-// Highlights the line of the original that the learner would say next.
-function markNextLine() {
-  const mine = [...$('lines').querySelectorAll('li.me')];
-  mine.forEach((line, i) => line.classList.toggle('next', i === session.userTurns));
-  const next = mine[session.userTurns];
-  if (next) $('lines').scrollTop = next.offsetTop - $('lines').offsetTop - 40;
+// The rest of the book's dialogue sits below the chat in gray; the next line stands out.
+function renderUpcoming() {
+  const { turns } = session.conversation;
+  // Everything before the learner's next line has been spoken already.
+  let seen = 0;
+  let from = turns.findIndex((t) => t.s === session.role && seen++ === session.userTurns);
+  if (from === -1) from = turns.length;
+
+  const ghosts = turns.slice(from).map((turn, i) => {
+    const mine = turn.s === session.role;
+    const words = el('span', { textContent: turn.t, onclick: () => words.classList.toggle('shown') });
+    return el('div', { className: `msg ghost${mine ? ' me' : ''}${i === 0 ? ' next' : ''}` },
+      el('b', { textContent: i === 0 ? `${turn.s} · als Nächstes` : turn.s }), words);
+  });
+  if (!ghosts.length) {
+    ghosts.push(el('p', { className: 'muted end', textContent: 'Der Dialog aus dem Buch ist zu Ende. Jetzt kannst du frei sprechen.' }));
+  }
+  $('upcoming').replaceChildren(...ghosts);
+  $('upcoming').hidden = false;
+  ghosts[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function say(...turns) {
@@ -182,7 +191,7 @@ function addMessage(speaker, text, { mine = false } = {}) {
   if (!mine) name.append(el('button', { ariaLabel: 'Nochmal hören', onclick: () => say({ s: speaker, t: text }) }, icon('volume-2')));
   const bubble = el('div', { className: mine ? 'msg me' : 'msg' }, name, words);
   $('messages').append(bubble);
-  $('messages').scrollTop = $('messages').scrollHeight;
+  bubble.scrollIntoView({ block: 'nearest' });
   return bubble;
 }
 
@@ -200,9 +209,10 @@ async function send(recording) {
   setStatus('Bitte warte kurz …');
   const attempt = addMessage(current.role, '… wird erkannt', { mine: true });
   const words = attempt.querySelector('span');
+  $('upcoming').hidden = true; // until we know what was said
   const typing = el('div', { className: 'msg typing', ariaLabel: 'Antwort kommt' }, el('i'), el('i'), el('i'));
   $('messages').append(typing);
-  $('messages').scrollTop = $('messages').scrollHeight;
+  typing.scrollIntoView({ block: 'nearest' });
   try {
     const userEntry = { role: 'user', parts: [recording] };
     const fallbackSpeaker = rolesOf(current.conversation).find((r) => r !== current.role);
@@ -213,7 +223,6 @@ async function send(recording) {
     if (heard) {
       if (correction) attempt.append(el('span', { className: 'tip' }, icon('pencil'), ` ${correction}`));
       current.userTurns++;
-      markNextLine();
     }
     typing.remove();
     addMessage(answer.speaker, answer.reply);
@@ -231,7 +240,10 @@ async function send(recording) {
   } finally {
     renderUsage();
     typing.remove();
-    if (session === current) setBusy(false);
+    if (session === current) {
+      renderUpcoming();
+      setBusy(false);
+    }
   }
 }
 

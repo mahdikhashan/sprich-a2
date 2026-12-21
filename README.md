@@ -15,7 +15,7 @@ Characters speak with natural male or female Gemini voices (`voices.js`). If tha
 
 Every recording appears in the chat with the text that was understood. If the dialogue starts with another character, the app speaks first.
 
-The whole original dialogue is shown above the chat, with your next line highlighted. If a model is over its free limit or overloaded, the app tries the next one.
+The rest of the original dialogue appears in the chat in gray, with the next line popped up. If a model is over its free limit or overloaded, the app tries the next one.
 
 **Text ausblenden** blurs the other characters' messages for listening practice; tap a bubble to peek. **Tipp** shows your original line.
 
