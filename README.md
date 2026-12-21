@@ -66,6 +66,10 @@ Speech recognition and replies then need no key in the app.
 
 ⚙ shows roughly how much of Cloudflare's free daily allowance is left, counted on this device only and estimated from the published rates.
 
+## Statistics
+
+The deployed app uses Vercel Web Analytics (enable it for your project). It counts page views; screens and actions are recorded as paths such as `/a1/lektion-3/antwort` (see `analytics.js`). No dialogue text or recordings are sent to it.
+
 ## Your data
 
 - **No course material is in this repository.** The transcripts are copyrighted by their publisher. They are for your own practice, so keep the password to yourself.

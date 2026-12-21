@@ -1,6 +1,7 @@
 import { systemPrompt, SCHEMA, LESSONS, levelOf } from './prompt.js';
 import { usage, countRequest, cloudflareLeft } from './usage.js';
 import { voicesReady, downloadVoices } from './piper.js';
+import { track } from './analytics.js';
 import { castVoices } from './voices.js';
 import { startRecording, stopRecording, cancelRecording, isRecording, speak, stopSpeaking, unlockSpeech, releaseSound } from './audio.js';
 
@@ -39,7 +40,15 @@ let session = null; // { conversation, role, history, userTurns, busy }
 // home (lesson grid) -> lesson (its dialogues) -> setup (pick a role) -> chat.
 // Each step is a browser history entry, so the phone's back button works too.
 
+// Where the learner is, as a path for the statistics.
+function screenPath(screen) {
+  if (screen === 'lesson') return `/${currentLevel().toLowerCase()}/lektion-${currentLesson}`;
+  if (screen === 'setup' || screen === 'chat') return `/${levelOf(current).toLowerCase()}/lektion-${current.lesson}/${screen === 'chat' ? 'chat' : 'rolle'}`;
+  return screen === 'home' ? '/' : `/${screen}`;
+}
+
 function show(screen) {
+  track(screenPath(screen));
   for (const id of ['welcome', 'home', 'lesson', 'setup', 'chat']) $(id).hidden = id !== screen;
   $('back').hidden = screen === 'home' || screen === 'welcome';
   $('toggle-text').hidden = screen !== 'chat';
@@ -89,7 +98,9 @@ const favorites = () => new Set(JSON.parse(localStorage.getItem('favorites') ?? 
 
 function toggleFavorite(c) {
   const all = favorites();
-  if (!all.delete(favoriteId(c))) all.add(favoriteId(c));
+  const removed = all.delete(favoriteId(c));
+  if (!removed) all.add(favoriteId(c));
+  track(removed ? '/favorit/entfernt' : '/favorit/neu');
   localStorage.setItem('favorites', JSON.stringify([...all]));
 }
 
@@ -301,6 +312,7 @@ async function send(audio) {
       current.userTurns++;
     }
     addMessage(answer.speaker, answer.reply);
+    track(`${screenPath('chat')}/${heard ? 'antwort' : 'nicht-verstanden'}`);
     if (heard) renderUpcoming();
     setStatus('');
     say({ s: answer.speaker, t: answer.reply });
@@ -310,6 +322,7 @@ async function send(audio) {
       { role: 'assistant', content: JSON.stringify(answer) },
     );
   } catch (error) {
+    track('/fehler/ki');
     if (session === current) setStatus(error.message);
   } finally {
     renderUsage();
@@ -458,6 +471,7 @@ function loadVoices() {
     .then(() => {
       $('voices').hidden = true;
       say('Die neuen Stimmen sind jetzt da.');
+      track('/stimmen/geladen');
       return true;
     })
     .catch(() => {
@@ -482,6 +496,7 @@ function welcome() {
 
 function finishWelcome() {
   localStorage.setItem('onboarded', 'yes');
+  track(`/start/stimme-${settings.voice}`);
   show('home');
   offerVoices();
 }
