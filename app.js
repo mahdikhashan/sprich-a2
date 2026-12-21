@@ -168,7 +168,6 @@ function renderUpcoming() {
     ghosts.push(el('p', { className: 'muted end', textContent: 'Der Dialog aus dem Buch ist zu Ende. Jetzt kannst du frei sprechen.' }));
   }
   $('upcoming').replaceChildren(...ghosts);
-  $('upcoming').hidden = false;
   ghosts[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -209,10 +208,10 @@ async function send(recording) {
   setStatus('Bitte warte kurz …');
   const attempt = addMessage(current.role, '… wird erkannt', { mine: true });
   const words = attempt.querySelector('span');
-  $('upcoming').hidden = true; // until we know what was said
   const typing = el('div', { className: 'msg typing', ariaLabel: 'Antwort kommt' }, el('i'), el('i'), el('i'));
   $('messages').append(typing);
-  typing.scrollIntoView({ block: 'nearest' });
+  // Keep the gray lines in view while waiting.
+  ($('upcoming').firstElementChild ?? typing).scrollIntoView({ block: 'nearest' });
   try {
     const userEntry = { role: 'user', parts: [recording] };
     const fallbackSpeaker = rolesOf(current.conversation).find((r) => r !== current.role);

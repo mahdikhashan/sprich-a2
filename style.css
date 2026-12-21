@@ -95,7 +95,7 @@ dialog p { margin: .3rem 0; }
 dialog ul { margin: .3rem 0; padding-left: 1.2rem; font-size: .85rem; }
 
 /* lines of the book's dialogue that have not been spoken yet */
-.msg.ghost { opacity: .3; background: transparent; border-style: dashed; animation: none; }
-.msg.ghost.next { opacity: .65; animation: popup .45s cubic-bezier(.3, 1.6, .5, 1); border-color: var(--accent); }
+.msg.ghost { opacity: .3; animation: none; }
+.msg.ghost.next { opacity: .65; animation: popup .45s cubic-bezier(.3, 1.6, .5, 1); }
 .end { text-align: center; margin: 0; }
 @keyframes popup { from { opacity: 0; transform: translateY(14px) scale(.85); } }
