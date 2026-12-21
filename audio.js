@@ -101,7 +101,10 @@ export async function speak(lines, { key, rate = 0.9, onSound = () => {} } = {})
       if (!key) throw new Error('no key');
       buffer = await synthesize(text, voice.name, rate, key);
     } catch {
-      if (mine === turn) { onSound(); deviceVoice(text, voice.gender, rate); }
+      if (mine !== turn) return;
+      onSound();
+      await deviceVoice(text, voice.gender, rate);
+      if (mine !== turn) return;
       continue;
     }
     if (mine !== turn) return; // something newer is playing, or the user left
@@ -126,7 +129,7 @@ async function synthesize(text, voice, rate, key) {
         response_format: { type: 'audio' },
         generation_config: { speech_config: [{ voice }] },
       }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(12000),
     });
     if (response.ok || response.status === 429) countRequest('gemini', { model, limited: !response.ok });
     if (![404, 429, 500, 503].includes(response.status)) break;
@@ -142,6 +145,9 @@ async function synthesize(text, voice, rate, key) {
   return buffer;
 }
 
+// A browser that blocks or loses the sound may never report its end.
+const wait = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+
 async function play(buffer) {
   await player.resume(); // iOS pauses it after the microphone was used
   source = player.createBufferSource();
@@ -149,7 +155,7 @@ async function play(buffer) {
   source.connect(player.destination);
   const ended = new Promise((resolve) => (source.onended = resolve));
   source.start();
-  await ended;
+  await Promise.race([ended, wait(buffer.duration + 2)]);
 }
 
 function deviceVoice(text, gender, rate) {
@@ -160,5 +166,7 @@ function deviceVoice(text, gender, rate) {
   const names = gender === 'male' ? /markus|yannick|martin|conrad|\bmale$/i : /anna|petra|helena|katja|female$/i;
   utterance.voice = german.find((v) => names.test(v.name)) ?? german[0] ?? null;
   utterance.pitch = gender === 'male' ? 0.85 : 1.1;
+  const ended = new Promise((resolve) => (utterance.onend = utterance.onerror = resolve));
   speechSynthesis.speak(utterance);
+  return Promise.race([ended, wait(3 + (text.length * 0.1) / rate)]);
 }

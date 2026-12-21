@@ -58,6 +58,16 @@ footer { border-top: 1px solid var(--line); padding: .5rem 1rem calc(.6rem + env
 #mic.sent::before, #mic.sent::after { animation: ripple .7s ease-out; }
 @keyframes ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
 #mic:disabled { opacity: .4; }
+#mic.speaking:disabled { opacity: 1; cursor: wait; }
+#mic .wave { display: none; align-items: center; gap: 4px; height: 2rem; pointer-events: none; }
+#mic.speaking .i { display: none; }
+#mic.speaking .wave { display: flex; }
+.wave i { width: 4px; height: 30%; border-radius: 2px; background: #fff; animation: wave .5s ease-in-out infinite alternate; }
+.wave i:nth-child(2) { animation-delay: -.35s; }
+.wave i:nth-child(3) { animation-delay: -.15s; }
+.wave i:nth-child(4) { animation-delay: -.45s; }
+.wave i:nth-child(5) { animation-delay: -.25s; }
+@keyframes wave { to { height: 100%; } }
 dialog { border: 1px solid var(--line); border-radius: 1rem; background: var(--bg); color: var(--fg); width: min(92vw, 30rem); }
 dialog h2 { margin-top: 0; }
 dialog label { display: block; margin-bottom: .8rem; }

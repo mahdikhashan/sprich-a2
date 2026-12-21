@@ -61,7 +61,7 @@ function go(screen) {
 
 window.onpopstate = (event) => {
   holdCancel();
-  stopSpeaking();
+  hush();
   setBusy(false);
   session = null;
   const screen = event.state ?? 'home';
@@ -173,17 +173,38 @@ function renderUpcoming() {
   ghosts[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
+// While another character talks, the mic shows a sound wave and cannot record.
+let speech = 0; // counts what has been said, so that only the newest one unlocks the mic
+
+function setSpeaking(on) {
+  $('mic').classList.toggle('speaking', on);
+  $('mic').disabled = on || Boolean(session?.busy);
+}
+
+function hush() {
+  speech++;
+  stopSpeaking();
+  setSpeaking(false);
+}
+
 function say(...turns) {
   const cast = castVoices(rolesOf(session.conversation));
   const fallback = cast.get(rolesOf(session.conversation).find((r) => r !== session.role));
-  const loading = `${turns[0].s} spricht …`;
-  const before = $('status').textContent;
-  setStatus(loading);
+  const waiting = `${turns[0].s} spricht. Bitte warte kurz.`;
+  const current = $('status').textContent;
+  const before = current.endsWith('Bitte warte kurz.') ? '' : current;
+  const mine = ++speech;
+  holdCancel();
+  setSpeaking(true);
+  setStatus(waiting);
   speak(turns.map((t) => ({ text: t.t, voice: cast.get(t.s) ?? fallback })), {
     key: settings.key,
     rate: settings.rate,
-    // Once the sound is over or replaced, give the status line back.
-  }).then(() => { if ($('status').textContent === loading) setStatus(before); });
+  }).finally(() => {
+    if (mine !== speech) return;
+    setSpeaking(false);
+    if ($('status').textContent === waiting) setStatus(before);
+  });
 }
 
 function addMessage(speaker, text, { mine = false } = {}) {
@@ -200,7 +221,7 @@ const setStatus = (text) => ($('status').textContent = text);
 
 function setBusy(busy) {
   if (session) session.busy = busy;
-  $('mic').disabled = busy;
+  $('mic').disabled = busy || $('mic').classList.contains('speaking');
 }
 
 // Every recording gets its own bubble at once, which then shows what was understood.
@@ -339,7 +360,7 @@ let press = null; // { since } while the button is held down
 let starting = false; // the browser is still opening the microphone
 
 async function holdStart() {
-  if (press || starting || session.busy || needKey()) return;
+  if (press || starting || session.busy || $('mic').disabled || needKey()) return;
   const mine = (press = { since: Date.now() });
   unlockSpeech();
   stopSpeaking();
@@ -413,6 +434,7 @@ $('hint').onclick = () => {
 
 $('restart').onclick = () => {
   holdCancel();
+  hush();
   setBusy(false);
   startChat(session.conversation, session.role);
 };
